@@ -37,14 +37,28 @@
 
 ## 把湖搬到桌面
 
-在 [Releases](https://github.com/devin2255/aiqinghu/releases) 里选一种 Windows x64 安装包即可。运行需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 和支持 WebGL 2 的显卡驱动。
+**[下载 Windows x64 安装程序](https://github.com/devin2255/aiqinghu/releases/latest/download/Aiqinghu-Setup-x64.exe)**　·　[版本记录与 SHA-256 校验值](https://github.com/devin2255/aiqinghu/releases/latest)
 
-| 版本 | 打开方式 |
-| --- | --- |
-| [便携版 · EXE](https://github.com/devin2255/aiqinghu/releases/latest/download/Aiqinghu-Windows-x64.exe) | 单文件，放到空文件夹中双击运行。 |
-| [绿色版 · ZIP](https://github.com/devin2255/aiqinghu/releases/latest/download/Aiqinghu-Windows-x64.zip) | 完整解压，保留同目录的 `web` 文件夹，运行「爱情湖.exe」。适合修改场景。 |
+双击安装程序，在中文向导里选择目录和快捷方式。默认装在当前用户的 `%LOCALAPPDATA%\Programs\Aiqinghu`，需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
+
+- **从 v1.0.0 升级**　先从旧版托盘退出，再手动运行一次安装程序。默认沿用同一 Windows 用户的本地数据。旧版便携文件不会自动删除。
+- **在线更新**　右键右下角托盘图标，选择「检查更新（当前 v1.1.0）」。仅在点击时查询 GitHub 正式版，确认后下载并核对大小与 SHA-256，校验通过才会退出应用并打开安装向导。
+- **卸载**　在 Windows「设置 → 应用 → 已安装的应用」中搜索「爱情湖」。卸载时移除快捷方式和对应的开机启动项，保留本地纸条、待办和自绘鱼。
 
 启动后按 **F11**，湖面就会铺在桌面图标下方。再按一次 **F11** 或单击系统托盘图标，回到窗口。右键托盘图标可以设置开机自启，也可以彻底退出。升级前请先退出旧版。
+
+### 画面性能
+
+「设置 → 画面性能」默认选择**自适应**。系统根据图形能力和持续帧率调整分辨率、倒影、阴影、后期处理和雨雪密度。切到桌面时自适应模式最高 30 帧/秒，最小化或当前屏幕工作区被前台窗口覆盖时暂停渲染。
+
+| 模式 | 使用场景 |
+| --- | --- |
+| 自适应 | 日常使用。持续掉帧时逐级降低负载，稳定后再恢复 |
+| 画质优先 / 均衡 | 拍摄湖景，或在清晰度和常驻开销之间取舍 |
+| 流畅优先 / 节能 | 核显或电池供电。节能模式最高 24 帧/秒 |
+| 轻量壁纸 | 固定湖景配合雨雪动画，保留天气、待办、专注和纸条，关闭实时 3D 互动 |
+
+3D 场景需要可用的 WebGL 2 和浮点颜色缓冲。自适应模式检测到软件渲染或缺少所需能力时会使用轻量壁纸。切入或离开轻量壁纸时会重新载入页面，请先保存手头的纸条或画作。
 
 ### 在湖边试试这些
 
@@ -67,7 +81,7 @@
 
 [每日记录](docs/stats/downloads.json) · [更新任务](https://github.com/devin2255/aiqinghu/actions/workflows/downloads.yml)
 
-每天采集一次 GitHub 正式版本中 EXE 和绿色版 ZIP 的累计下载次数。图表覆盖最近 90 天，保留的版本发生变化时总数也可能变化。重复下载会计入，源码压缩包与校验文件不计入。首日只显示总数，第二次按日采集后绘制曲线。
+发布成功时及每天定时采集 GitHub 正式版安装包下载次数，计入历史便携 EXE 和绿色 ZIP。图表覆盖最近 90 天，保留的版本发生变化时总数也可能变化。重复下载会计入，源码压缩包与校验文件不计入。首日只显示总数，第二次按日采集后绘制曲线。
 
 ## 从源码运行
 
@@ -86,13 +100,13 @@ npm ci
 npm start
 ```
 
-**Windows 原生打包**　在装有 64 位 .NET Framework 4.x 编译器和 Windows PowerShell 5.1 的 Windows 上执行。
+**Windows 原生打包**　在装有 64 位 .NET Framework 4.8 编译器、Windows PowerShell 5.1 和 Inno Setup 6（含简体中文语言包） 的 Windows 上执行。
 
 ```powershell
 npm run dist
 ```
 
-首次构建从 NuGet 获取指定版本的 WebView2 SDK，并核对三个 DLL 的 SHA-256。构建结果位于 `dist/`，包括便携版 EXE 和绿色版 ZIP。
+首次构建从 NuGet 获取指定版本的 WebView2 SDK，并核对三个 DLL 的 SHA-256。对外发布的安装程序位于 `dist/Aiqinghu-Setup-x64.exe`。
 
 <details>
 <summary><b>如果想改造这片湖，可以从这里开始</b></summary>

@@ -318,6 +318,9 @@
     $("fish-info").checked = s.fishInfoVisible;
     $("lantern-mode").value = s.lanternMode;
     $("perf-mode").value = s.perfMode;
+    const perf = AiqingLake.performanceInfo();
+    $("perf-status").textContent = perf.lite ? "轻量壁纸 · 雨雪动画，切换模式会重新载入" :
+      `当前${perf.label} · 上限 ${perf.fps} 帧/秒`;
 
     const wrap = $("fish-counts");
     wrap.innerHTML = "";
@@ -569,14 +572,14 @@
     const journalHidden = $("journal").classList.contains("hidden-card");
     const items = [
       { label: wallpaperOn ? "恢复窗口 (F11)" : "铺到桌面 (F11)", fn: () => window.wallpaper?.toggle() },
-      ...(!wallpaperOn ? [
+      ...(!wallpaperOn && !AiqingLake.performanceInfo().lite ? [
         { label: "复位经典视角", fn: () => AiqingLake.resetCamera?.() },
         { label: "全湖航拍", fn: () => AiqingLake.focusLandmark?.("aerial") },
         { label: "近赏飞檐六角亭", fn: () => AiqingLake.focusLandmark?.("pavilion") },
         { label: "近看白天鹅", fn: () => AiqingLake.focusLandmark?.("swans") },
         { label: "近观石墩与游鱼", fn: () => AiqingLake.focusLandmark?.("koi") },
       ] : []),
-      { label: "投喂一把鱼粮", fn: () => AiqingLake.feedBurst() },
+      ...(!AiqingLake.performanceInfo().lite ? [{ label: "投喂一把鱼粮", fn: () => AiqingLake.feedBurst() }] : []),
       { sep: true },
       { label: "四季 · 春（垂柳）", fn: () => { preview.season = "spring"; syncAtmosphere(); renderDemoMenu(); } },
       { label: "四季 · 夏（荷香）", fn: () => { preview.season = "summer"; syncAtmosphere(); renderDemoMenu(); } },
@@ -585,7 +588,7 @@
       { label: "恢复真实节气", fn: () => { preview.season = "auto"; syncAtmosphere(); renderDemoMenu(); } },
       { sep: true },
       { label: "爱情岛时光纸条", fn: () => { renderNotes(); openOverlay("overlay-notes"); } },
-      { label: "自绘鱼 / 收鱼卡", fn: () => { renderCustomGallery(); openOverlay("overlay-koi"); } },
+      ...(!AiqingLake.performanceInfo().lite ? [{ label: "自绘鱼 / 收鱼卡", fn: () => { renderCustomGallery(); openOverlay("overlay-koi"); } }] : []),
       { label: "湖池设置", fn: () => { renderSettingsModal(); openOverlay("overlay-fish"); } },
       { label: journalHidden ? "显示湖畔旧记" : "隐藏湖畔旧记", fn: () => $("journal").classList.toggle("hidden-card") },
     ];
@@ -625,6 +628,11 @@
     booted = true;
 
     AiqingLake.init($("pond"));
+    if (AiqingLake.performanceInfo().lite) {
+      for (const id of ["cam-bar","btn-rank","btn-koi"]) $(id).style.display="none";
+      $("hint").textContent = "轻量壁纸 · 保留天气、专注与纸条 · 按 F11 铺到桌面";
+      if (AiqingLake.getSettings().perfMode !== "lite") toast("未检测到可用的 3D 加速，已切换到轻量壁纸");
+    }
     AiqingLake.on("onEat", () => {
       if (!$("overlay-rank").classList.contains("hidden")) renderRanking();
     });

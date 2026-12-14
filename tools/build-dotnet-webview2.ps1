@@ -1,7 +1,4 @@
-﻿param(
-  [string]$PortableName = "爱情湖-便携版.exe"
-)
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
 $webDir = Join-Path $root "web"
@@ -75,7 +72,18 @@ $webZip = Join-Path $tmpBuild "web.zip"
 [System.IO.Compression.ZipFile]::CreateFromDirectory($stageWeb, $webZip, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
 # 2. Compile standalone 64-bit single-file portable .exe (embeds WebView2 DLLs + Loader + desk-input.cs + web.zip!)
-$outPortable = Join-Path $distDir $PortableName
+$outPortable = Join-Path $distDir "Aiqinghu.exe"
+$version = (Get-Content (Join-Path $root 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Expected x.y.z" }
+$info = Join-Path $tmpBuild "Version.cs"
+@"
+using System.Reflection;
+[assembly: AssemblyVersion("$version.0")]
+[assembly: AssemblyFileVersion("$version.0")]
+[assembly: AssemblyInformationalVersion("$version")]
+[assembly: AssemblyProduct("爱情湖")]
+"@ | Set-Content -Encoding UTF8 $info
+$updateSource = Join-Path $root 'native\ReleaseUpdate.cs'
 $commonRefs = @(
   "/nologo",
   "/target:winexe",
@@ -90,6 +98,7 @@ $commonRefs = @(
   "/r:System.IO.Compression.dll",
   "/r:System.IO.Compression.FileSystem.dll",
   "/r:System.Web.Extensions.dll",
+  "/r:System.Net.Http.dll",
   "/r:$coreDll",
   "/r:$wfDll"
 )
@@ -102,43 +111,20 @@ $portableArgs = $commonRefs + @(
   "/resource:$deskInputCs,desk-input.cs",
   "/resource:$webZip,web.zip",
   "/out:$outPortable",
-  $csPath
+  $csPath, $updateSource, $info
 )
 
 Write-Host "[WebView2] Compiling ultra-light single-file portable 3D exe -> $outPortable ..."
 & $csc @portableArgs
 if ($LASTEXITCODE -ne 0) { throw "编译便携版失败 (exit=$LASTEXITCODE)" }
 
-# 3. Build Green Folder + Green Zip (direct disk web/ folder for live hot-editing + WebView2Loader.dll)
-$greenDir = Join-Path $distDir "爱情湖-绿色版"
-$greenZip = Join-Path $distDir "爱情湖-绿色版.zip"
-if (Test-Path $greenDir) { Remove-Item -Recurse -Force $greenDir }
-if (Test-Path $greenZip) { Remove-Item -Force $greenZip }
-New-Item -ItemType Directory -Force -Path $greenDir | Out-Null
-
-$greenExe = Join-Path $greenDir "爱情湖.exe"
-$greenArgs = $commonRefs + @(
-  "/resource:$coreDll,Microsoft.Web.WebView2.Core.dll",
-  "/resource:$wfDll,Microsoft.Web.WebView2.WinForms.dll",
-  "/resource:$deskInputCs,desk-input.cs",
-  "/out:$greenExe",
-  $csPath
-)
-& $csc @greenArgs
-if ($LASTEXITCODE -ne 0) { throw "编译绿色版失败 (exit=$LASTEXITCODE)" }
-
-Copy-Item -Force $loaderDll (Join-Path $greenDir "WebView2Loader.dll")
-Copy-Item -Force $deskInputCs (Join-Path $greenDir "desk-input.cs")
-Copy-Item -Recurse -Force $stageWeb (Join-Path $greenDir "web")
-
-[System.IO.Compression.ZipFile]::CreateFromDirectory($greenDir, $greenZip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+# 3. Build a per-user installer. Use the same version for the app, tray and uninstall record.
+$iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+if (-not (Test-Path $iscc)) {
+  $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source
+}
+$iss = Join-Path $root "installer\aiqinghu.iss"
+& $iscc "/DAppVersion=$version" $iss
+if ($LASTEXITCODE -ne 0) { throw "安装包编译失败" }
 Remove-Item -Recurse -Force $tmpBuild
-
-# Clean up old 188MB Electron win-unpacked if present so dist/ reflects the pure lightweight .NET+WebView2 deliverables
-if (Test-Path (Join-Path $distDir "win-unpacked")) { Remove-Item -Recurse -Force (Join-Path $distDir "win-unpacked") }
-if (Test-Path (Join-Path $distDir "builder-debug.yml")) { Remove-Item -Force (Join-Path $distDir "builder-debug.yml") }
-
-$pItem = Get-Item $outPortable
-$zItem = Get-Item $greenZip
-Write-Host ("SUCCESS Portable: {0} ({1} MB)" -f $pItem.FullName, [Math]::Round($pItem.Length / 1MB, 2))
-Write-Host ("SUCCESS GreenZip: {0} ({1} MB)" -f $zItem.FullName, [Math]::Round($zItem.Length / 1MB, 2))
+Get-Item (Join-Path $distDir 'Aiqinghu-Setup-x64.exe')

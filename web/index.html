@@ -166,11 +166,14 @@
             </select>
           </label>
           <label class="select-card">
-            <span><strong>画面性能</strong><small>自动平衡桌面常驻占用与流畅度</small></span>
+            <span><strong>画面性能</strong><small id="perf-status">根据实际帧率调整画质，减少桌面占用</small></span>
             <select id="perf-mode">
-              <option value="auto">自动（推荐）</option>
+              <option value="auto">自适应（推荐）</option>
               <option value="quality">画质优先</option>
+              <option value="balanced">均衡</option>
               <option value="smooth">流畅优先</option>
+              <option value="eco">节能</option>
+              <option value="lite">轻量壁纸（无 3D）</option>
             </select>
           </label>
           <div class="tips-box">

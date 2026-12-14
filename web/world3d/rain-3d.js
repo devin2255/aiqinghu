@@ -194,11 +194,14 @@ export class RainField {
     const drops=this.drops.array, velocity=this.motion.array, random=this.random;
     const start=this.mode!==mode;
     this.mode=mode;
-    this.streaks.geometry.instanceCount=mode.count;
-    for(let i=0;i<4*mode.count;i+=4){
+    const count=Math.round(mode.count*(this.density ?? 1));
+    const oldCount=this.streaks.geometry.instanceCount;
+    this.streaks.geometry.instanceCount=count;
+    for(let i=0;i<4*count;i+=4){
+      const spawn=start || i>=4*oldCount;
       const age=drops[i+2]+dt;
       const life=.68+.34*drops[i+3];
-      if(!start && age<life){
+      if(!spawn && age<life){
         drops[i+2]=age;
         continue;
       }
@@ -210,7 +213,7 @@ export class RainField {
       drops[i]=bounds.minX+u*bounds.width;
       drops[i+1]=bounds.minZ+v*bounds.depth;
       // Preserve the fractional time remaining in the current frame.
-      drops[i+2]=start ? random()*(flight+.68+.34*e)-flight : age-life-flight;
+      drops[i+2]=spawn ? random()*(flight+.68+.34*e)-flight : age-life-flight;
       drops[i+3]=e;
       velocity[i]=wind.x*drift;
       velocity[i+1]=-speed;

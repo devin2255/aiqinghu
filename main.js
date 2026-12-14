@@ -8,6 +8,7 @@ const {
   nativeImage,
   screen,
   clipboard,
+  shell,
   dialog,
 } = require("electron");
 const { spawn, spawnSync } = require("child_process");
@@ -252,6 +253,8 @@ function refreshTrayMenu() {
     { label: wallpaperOn ? "恢复窗口" : "铺到桌面 (F11)", click: () => toggleWallpaper() },
     ...(login ? [login] : []),
     { type: "separator" },
+    { label: `检查更新（当前 v${app.getVersion()}）`, click: () =>
+      shell.openExternal("https://github.com/devin2255/aiqinghu/releases/latest") },
     { label: "退出爱情湖", click: () => app.quit() },
   ]));
 }

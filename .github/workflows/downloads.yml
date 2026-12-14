@@ -1,7 +1,7 @@
 name: 安装包下载趋势
 on:
   workflow_run:
-    workflows: ["Windows 便携版与绿色版"]
+    workflows: ["Windows 安装版"]
     branches: [main]
     types: [completed]
   schedule:

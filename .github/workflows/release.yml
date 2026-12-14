@@ -1,8 +1,8 @@
-name: Windows 便携版与绿色版
+name: Windows 安装版
 on:
   push:
     branches: [main]
-    paths: [package.json, .github/workflows/release.yml]
+    paths: [package.json, .github/workflows/release.yml, installer/**, tools/build-dotnet-webview2.ps1, tools/test-install.ps1, native/ReleaseUpdate.cs]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,9 +21,21 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+      - name: Locate Inno Setup 6
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          if (!(Test-Path $iscc)) { throw 'Missing Inno Setup 6' }
+          (Get-Item $iscc).VersionInfo.ProductVersion
       - name: Build Windows x64
         shell: powershell
-        run: .\tools\build-dotnet-webview2.ps1 -PortableName Aiqinghu-Windows-x64.exe
+        run: .\tools\build-dotnet-webview2.ps1
+      - name: Verify updater and Windows install, upgrade and uninstall
+        shell: powershell
+        env:
+          BUILD_HOST: ${{ runner.environment }}
+        run: .\tools\test-install.ps1
       - name: Publish only a new version
         shell: pwsh
         env:
@@ -33,10 +45,7 @@ jobs:
           if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable semver' }
           gh release view $tag --json url
           if ($LASTEXITCODE -eq 0) { Write-Host "Already published $tag"; exit 0 }
-          $archive = Get-ChildItem dist -Filter '*.zip' -File
-          if (@($archive).Count -ne 1) { throw 'Expected one portable zip' }
-          Move-Item $archive.FullName dist/Aiqinghu-Windows-x64.zip
-          $assets = @('dist/Aiqinghu-Windows-x64.exe','dist/Aiqinghu-Windows-x64.zip')
+          $assets = @('dist/Aiqinghu-Setup-x64.exe')
           Get-FileHash -Path $assets -Algorithm SHA256 | ForEach-Object {
             "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"
           } | Set-Content -Encoding ascii dist/SHA256SUMS.txt

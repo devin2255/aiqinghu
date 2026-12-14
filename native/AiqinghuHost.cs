@@ -59,6 +59,9 @@ namespace AiqinghuDesktop
         public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
 
         [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
         public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
 
         [DllImport("user32.dll")]
@@ -421,7 +424,7 @@ namespace AiqinghuDesktop
                 foreach (var kv in files) totalBytes += kv.Value.Length;
                 string cacheDir = Path.Combine(UserDataDir, "web-runtime");
                 string stampFile = Path.Combine(cacheDir, ".stamp");
-                string stampVal = files.Count + ":" + totalBytes;
+                string stampVal = ReleaseUpdate.Current + ":" + files.Count + ":" + totalBytes;
 
                 if (File.Exists(stampFile) && File.Exists(Path.Combine(cacheDir, "index.html")))
                 {
@@ -484,6 +487,7 @@ namespace AiqinghuDesktop
                 return 0;
             }
 
+            ReleaseUpdate.Cleanup();
             SetupAssemblyAndNativeResolver();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -564,6 +568,10 @@ namespace AiqinghuDesktop
             InitTray();
             InitWebView();
 
+            var visibility = new System.Windows.Forms.Timer { Interval = 1000 };
+            visibility.Tick += (s,e) => RefreshPauseState(false);
+            visibility.Start();
+            FormClosed += (s,e) => visibility.Dispose();
             FormClosing += OnFormClosing;
             AppBootstrap.LogStartup("createWindow:done");
         }
@@ -612,6 +620,53 @@ namespace AiqinghuDesktop
             try { File.WriteAllText(WallPrefPath, "{\"on\":" + (on ? "true" : "false") + "}", Encoding.UTF8); } catch { }
         }
 
+        private async void CheckForUpdates(object sender, EventArgs args)
+        {
+            var item = (ToolStripMenuItem)sender;
+            var label = item.Text;
+            item.Enabled = false;
+            item.Text = "正在检查更新…";
+            const string title = "爱情湖 · 检查更新";
+            const MessageBoxOptions top = MessageBoxOptions.DefaultDesktopOnly;
+            try
+            {
+                var update = await ReleaseUpdate.CheckAsync();
+                if (_quitting || IsDisposed) return;
+                if (update == null)
+                {
+                    MessageBox.Show("已是最新正式版 v" + ReleaseUpdate.Current, title,
+                        MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, top);
+                    return;
+                }
+                var answer = MessageBox.Show("当前版本 v" + ReleaseUpdate.Current + "，发现新版本 v" + update.VersionNumber +
+                    "。\n\n现在下载并安装吗？校验通过后将退出爱情湖，打开安装向导。已有设置和纸条会保留。", title,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1, top);
+                if (answer != DialogResult.Yes) return;
+                item.Text = "正在下载并校验 v" + update.VersionNumber + "…";
+                string installer = await update.DownloadAsync();
+                if (_quitting || IsDisposed) return;
+                var launched = Process.Start(new ProcessStartInfo(installer, "/NORESTART") {
+                    UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(installer)
+                });
+                if (launched == null) throw new IOException("未能启动安装向导。");
+                launched.Dispose();
+                QuitApplication();
+            }
+            catch (Exception ex)
+            {
+                if (_quitting || IsDisposed) return;
+                AppBootstrap.LogStartup("update:error", ex.Message);
+                if (MessageBox.Show("更新未完成，当前版本仍可继续使用。\n" + ex.Message +
+                    "\n\n要打开 GitHub 发布页手动下载吗？", title, MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2, top) == DialogResult.Yes)
+                    try { Process.Start(ReleaseUpdate.Releases + "/latest"); } catch { }
+            }
+            finally
+            {
+                if (!item.IsDisposed) { item.Text = label; item.Enabled = true; }
+            }
+        }
+
         private void InitTray()
         {
             _trayMenu = new ContextMenuStrip();
@@ -625,12 +680,13 @@ namespace AiqinghuDesktop
             _trayMenu.Items.Add(miResetCam);
             _trayMenu.Items.Add(_miLogin);
             _trayMenu.Items.Add(new ToolStripSeparator());
+            _trayMenu.Items.Add(new ToolStripMenuItem("检查更新（当前 v" + ReleaseUpdate.Current + "）", null, CheckForUpdates));
             _trayMenu.Items.Add(miQuit);
 
             _tray = new NotifyIcon
             {
                 Icon = Icon ?? SystemIcons.Application,
-                Text = "爱情湖 · 安理北校 3D 四季养鱼桌面",
+                Text = "爱情湖 v" + ReleaseUpdate.Current + " · 安理北校四季养鱼桌面",
                 ContextMenuStrip = _trayMenu,
                 Visible = true
             };
@@ -687,7 +743,7 @@ namespace AiqinghuDesktop
             try
             {
                 string wvData = Path.Combine(AppBootstrap.UserDataDir, "webview2");
-                var opts = new CoreWebView2EnvironmentOptions("--enable-gpu-rasterization --ignore-gpu-blocklist --disable-features=CalculateNativeWinOcclusion");
+                var opts = new CoreWebView2EnvironmentOptions("--disable-features=CalculateNativeWinOcclusion");
                 var env = await CoreWebView2Environment.CreateAsync(null, wvData, opts);
                 await _web.EnsureCoreWebView2Async(env);
                 AppBootstrap.LogStartup("ready-to-show");
@@ -710,7 +766,7 @@ namespace AiqinghuDesktop
                 // Serve adjacent web/ directory (dev/green), or cached native folder from embedded web.zip (zero COM IStream GC hazard!)
                 string exeDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? Environment.CurrentDirectory;
                 string diskWebDir = Path.Combine(exeDir, "web");
-                string runtimeWebDir = (Directory.Exists(diskWebDir) && File.Exists(Path.Combine(diskWebDir, "index.html")))
+                string runtimeWebDir = (AppBootstrap.GetEmbeddedWebAssets().Count == 0 && Directory.Exists(diskWebDir) && File.Exists(Path.Combine(diskWebDir, "index.html")))
                     ? diskWebDir
                     : AppBootstrap.EnsureRuntimeWebFolder();
 
@@ -770,6 +826,7 @@ namespace AiqinghuDesktop
                     {
                         AppBootstrap.LogStartup("did-finish-load");
                         PostToJs("wallpaper-state", _wallpaperOn);
+                        RefreshPauseState(true);
                         PostToJs("scene:preview", _previewState);
                         if (_atLogin || ReadWallPref())
                         {
@@ -899,6 +956,8 @@ namespace AiqinghuDesktop
       } else if (msg.channel === 'clipboard:value') {
         clipCache = String(msg.value || '');
         emit('clipboard:value', clipCache);
+      } else if (msg.channel === 'render:pause') {
+        window.dispatchEvent(new CustomEvent('aiqinghu:pause', {detail:!!msg.value}));
       } else if (msg.channel === 'camera:reset') {
         window.dispatchEvent(new CustomEvent('aiqinghu:reset-camera'));
       }
@@ -991,7 +1050,7 @@ namespace AiqinghuDesktop
                 string type = Convert.ToString(dict["type"]);
                 object payload = dict.ContainsKey("payload") ? dict["payload"] : null;
 
-                if (type == "engine:3d-ready" || type == "engine:js-error")
+                if (type == "engine:3d-ready" || type == "engine:lite-ready" || type == "engine:js-error")
                 {
                     AppBootstrap.LogStartup(type, Convert.ToString(payload));
                     return;
@@ -1263,6 +1322,32 @@ namespace AiqinghuDesktop
             BringToFront();
             Activate();
             Win32Interop.SetForegroundWindow(Handle);
+        }
+
+        private bool _paused;
+        private void RefreshPauseState(bool force)
+        {
+            if (_quitting || !IsHandleCreated) return;
+            bool pause = WindowState == FormWindowState.Minimized;
+            if (_wallpaperOn)
+            {
+                var top = Win32Interop.GetForegroundWindow();
+                var name = new StringBuilder(128);
+                Win32Interop.RECT bounds;
+                Win32Interop.GetClassName(top, name, name.Capacity);
+                if (top != Handle && top != IntPtr.Zero && name.ToString() != "WorkerW" &&
+                    name.ToString() != "Progman" && Win32Interop.GetWindowRect(top, out bounds))
+                {
+                    var foreground = Rectangle.FromLTRB(bounds.left, bounds.top, bounds.right, bounds.bottom);
+                    var work = Screen.FromRectangle(_wallScreenRect).WorkingArea;
+                    pause = foreground.Contains(work);
+                }
+            }
+            if (force || pause != _paused)
+            {
+                _paused = pause;
+                PostToJs("render:pause", pause);
+            }
         }
 
         private void QuitApplication()

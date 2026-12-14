@@ -23,3 +23,11 @@ test('same-day corrections replace the sample and an empty history has no invent
   assert.match(chart(next),/polyline/);
   assert.doesNotMatch(chart(snapshot(next,'2026-05-01',{exe:1,zip:4})),/2026-01|NaN/);
 });
+test('include the Windows installer and keep historical v1 downloads',async()=>{
+  const counts=await totals(async()=>[{assets:[
+    {name:'Aiqinghu-Setup-x64.exe',download_count:11},
+    {name:'Aiqinghu-Windows-x64.exe',download_count:3},
+    {name:'Aiqinghu-Windows-x64.zip',download_count:2}
+  ]}]);
+  assert.deepEqual(counts,{exe:14,zip:2});
+});

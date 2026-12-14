@@ -336,8 +336,7 @@ const COMPOSITE_FRAG = /* glsl */ `
     hdr *= aoTint;
 
     // Add soft atmospheric HDR bloom
-    vec3 bloom = texture2D(uBloomTex, vUv).rgb;
-    hdr += bloom * uBloomStrength;
+    if (uBloomStrength > 0.0) hdr += texture2D(uBloomTex, vUv).rgb * uBloomStrength;
 
     // Subtle natural photographic lens vignette
     vec2 centered = vUv - 0.5;
@@ -469,13 +468,14 @@ export class PostFX3D {
     this.renderer.render(scene, camera);
 
     // 2. Half-res HDR Bloom extract & soft blur
-    this.quadMesh.material = this.bloomExtractMat;
-    this.renderer.setRenderTarget(this.bloomRTA);
-    this.renderer.render(this.quadScene, this.orthoCam);
-
-    this.quadMesh.material = this.bloomBlurMat;
-    this.renderer.setRenderTarget(this.bloomRTB);
-    this.renderer.render(this.quadScene, this.orthoCam);
+    if (bloomStrength > 0) {
+      this.quadMesh.material = this.bloomExtractMat;
+      this.renderer.setRenderTarget(this.bloomRTA);
+      this.renderer.render(this.quadScene, this.orthoCam);
+      this.quadMesh.material = this.bloomBlurMat;
+      this.renderer.setRenderTarget(this.bloomRTB);
+      this.renderer.render(this.quadScene, this.orthoCam);
+    }
 
     // 3. Final Screen Composite: Depth SSAO + Soft Bloom + ACES Filmic + sRGB
     this.compositeMat.uniforms.uNear.value = camera.near;

@@ -982,19 +982,14 @@ export class ActorsAndWeather3D {
     this.snowMesh.visible = this.snowMat.opacity > 0.015;
     if (!this.snowMesh.visible) return;
 
-    const activeFlakes = heavySnow ? this.snowCount : Math.floor(this.snowCount * 0.28);
+    const activeFlakes = Math.round(this.snowCount * (heavySnow ? 1 : .28) * (this.weatherScale ?? 1));
+    this.snowMesh.count = activeFlakes;
     const dummy = new THREE.Object3D();
     const camQuat = camera.quaternion;
     const wx = windDir.x * (0.45 + windStrength * 1.85);
     const wz = windDir.y * (0.45 + windStrength * 1.85);
 
-    for (let i = 0; i < this.snowCount; i++) {
-      if (i >= activeFlakes) {
-        dummy.scale.set(0, 0, 0);
-        dummy.updateMatrix();
-        this.snowMesh.setMatrixAt(i, dummy.matrix);
-        continue;
-      }
+    for (let i = 0; i < activeFlakes; i++) {
       const p = this.snowParticles[i];
       const swirlX = Math.sin(time * p.swirlFreq + p.phase + p.y * 0.45) * (0.55 + windStrength * 0.65);
       const swirlZ = Math.cos(time * p.swirlFreq * 0.85 + p.phase + p.x * 0.35) * (0.55 + windStrength * 0.65);

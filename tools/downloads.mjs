@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const files = new Map([
+  ['Aiqinghu-Setup-x64.exe', 'exe'],
   ['Aiqinghu-Windows-x64.exe', 'exe'],
   ['Aiqinghu-Windows-x64.zip', 'zip'],
 ]);
@@ -51,7 +52,7 @@ export function chart(history) {
 <text x="34" y="42" font-size="18" fill="#94dac9">累计下载 · Windows x64</text>
 <text x="34" y="91" font-size="38" font-weight="700">${last?fmt(sum(last)):'—'}</text>
 <text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">${last?last.day+' UTC':'等待首个正式版本'}</text>`];
-  if (last) out.push(`<text x="926" y="84" text-anchor="end" font-size="18">便携版  ${fmt(last.exe)}　 ·　 绿色版  ${fmt(last.zip)}</text>`);
+  if (last) out.push(`<text x="926" y="84" text-anchor="end" font-size="18">EXE  ${fmt(last.exe)}　 ·　 历史 ZIP  ${fmt(last.zip)}</text>`);
   if (rows.length < 2) {
     out.push(`<path stroke="#315459" d="M34 116H926"/>
 <text x="480" y="185" text-anchor="middle" fill="#b2d1cf" font-size="19">${last?'首日数据已记录，下一次采集后显示曲线':'发布后每日采集 GitHub Releases 下载量'}</text>`);

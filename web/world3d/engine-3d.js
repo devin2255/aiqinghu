@@ -5,6 +5,8 @@
 // F11 desktop wallpaper mode), raycast 3D interaction, and window.AiqingLake API.
 // ============================================================================
 
+import { AdaptivePerformance, graphicsTier, pixelRatio, profiles } from "./performance.js";
+import { startLite } from "./lite.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { resolveLighting } from "./lighting-3d.js";
 import { OrbitControls } from "../vendor/OrbitControls.js";
@@ -139,6 +141,10 @@ function createAiqingLakeEngine() {
   let postFX = null;
 
   let settings = loadSettings();
+  let quality = null;
+  let paused = false;
+  let lite = false;
+  let freshTargets = true;
   let customFish = loadCustomFish();
   let manualLanternOverride = null;
 
@@ -165,7 +171,6 @@ function createAiqingLakeEngine() {
   const windDirVec = new THREE.Vector2(0.86, 0.50).normalize();
 
   let clockTime = 0;
-  let lastFrameMs = performance.now();
   let fpsSmooth = 60;
   let frameCounter = 0;
   let lastHoverCheckMs = 0;
@@ -224,6 +229,7 @@ function createAiqingLakeEngine() {
   function setWallpaperLocked(locked) {
     if (!controls || wallpaperLocked === !!locked) return;
     wallpaperLocked = !!locked;
+    quality?.reset();
     controls.enabled = !wallpaperLocked;
     lastWaterSkimPos = null;
     mouseNdc.set(0,0);
@@ -381,14 +387,16 @@ function createAiqingLakeEngine() {
     if (!renderer || !camera) return;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
-    const dprCap = settings.perfMode === "smooth" ? 1.25 : settings.perfMode === "quality" ? 2.0 : 1.65;
-    const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+    quality.reset();
+    freshTargets = true;
+    const dpr = pixelRatio(quality.profile, w, h, window.devicePixelRatio);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = fitLakeView(camera.aspect).fov;
     camera.updateProjectionMatrix();
-    waterSim.resize(w * dpr, h * dpr);
+    const waterScale = quality.profile.id === "eco" ? .75 : 1;
+    waterSim.resize(w * dpr * waterScale, h * dpr * waterScale);
     if (postFX) postFX.resize(w * dpr, h * dpr);
   }
 
@@ -502,15 +510,17 @@ function createAiqingLakeEngine() {
   function animate(nowMs) {
     requestAnimationFrame(animate);
 
-    const rawDt = (nowMs - lastFrameMs) / 1000;
-    lastFrameMs = nowMs;
-
-    // Background / minimized power-saving governor
-    if (document.hidden) return;
-    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+    if (document.hidden || paused) {
+      quality.reset();
+      return;
+    }
+    const elapsed = quality.next(nowMs, wallpaperLocked);
+    if (!elapsed) return;
+    const started = performance.now();
+    const dt = elapsed / 1000;
     clockTime += dt;
     frameCounter++;
-    fpsSmooth += (1 / Math.max(rawDt, 1e-3) - fpsSmooth) * 0.08;
+    fpsSmooth += (1000 / elapsed - fpsSmooth) * .08;
 
     // 1. Smoothly blend 4-season weights
     for (const k of ["spring", "summer", "autumn", "winter"]) {
@@ -519,7 +529,8 @@ function createAiqingLakeEngine() {
     }
 
     updateCamera(dt);
-    renderWorld(dt,settings.perfMode === "smooth");
+    renderWorld(dt,quality.profile);
+    if (quality.sample(nowMs,elapsed,performance.now()-started,wallpaperLocked)) onResize();
 
     if (frameCounter === 2 && window.chrome?.webview) {
       window.chrome.webview.postMessage({
@@ -570,7 +581,7 @@ function createAiqingLakeEngine() {
   }
 
   // Live playback and fixed-step renders use the same weather and sky.
-  function renderWorld(dt, smooth) {
+  function renderWorld(dt, profile) {
     const eff = atmosphere.effect || "clear";
     const timePhase = resolveLighting(timeMode, clockTime, eff);
     lastTimePhaseNight = timePhase.nightFactor;
@@ -607,6 +618,8 @@ function createAiqingLakeEngine() {
       seasonWeights: currentSeasonWeights,
     });
 
+    actors.weatherScale = profile.weather;
+    actors.rainField.density = profile.weather;
     actors.update({
       dt,
       time: clockTime,
@@ -623,7 +636,9 @@ function createAiqingLakeEngine() {
 
     // 5. Update HDR PMREM Sky Environment (IBL), Render Reflection/Refraction FBOs, then PostFX (SSAO + Bloom + ACES)!
     hdrEnv.updateIfNeeded(scene, timePhase);
-    const skipRefl = smooth && frameCounter % 2 === 1;
+    const skipRefl = !freshTargets && !camGlide && frameCounter % profile.reflection !== 0;
+    renderer.shadowMap.autoUpdate = freshTargets || frameCounter % profile.shadow === 0;
+    freshTargets = false;
     waterSim.renderReflectionAndRefraction(scene, camera, controls.target, {
       skipReflection: skipRefl,
       rain: actors.rainField,
@@ -632,9 +647,9 @@ function createAiqingLakeEngine() {
     });
 
     postFX.render(scene, camera, {
-      aoEnabled: !smooth,
+      aoEnabled: profile.ao,
       exposure: timePhase.exposure,
-      bloomStrength: timePhase.bloomStrength,
+      bloomStrength: profile.bloom ? timePhase.bloomStrength : 0,
     });
   }
 
@@ -642,13 +657,28 @@ function createAiqingLakeEngine() {
     canvas = canvasEl;
     const urlParams = new URLSearchParams(location.search);
     const isCapture = urlParams.get("capture") === "1";
-    renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      powerPreference: "high-performance",
-      alpha: false,
-      preserveDrawingBuffer: isCapture,
+    window.addEventListener("aiqinghu:pause", e => {
+      paused = !!e.detail;
+      quality?.reset();
     });
+    const options = {antialias:true, alpha:false, preserveDrawingBuffer:isCapture,
+      powerPreference:settings.perfMode==="quality" ? "high-performance" : "default"};
+    let tier = "lite";
+    if (settings.perfMode !== "lite") {
+      try {
+        const context = canvas.getContext("webgl2",options);
+        tier = graphicsTier(context);
+        if (tier !== "lite" && !(tier==="software" && settings.perfMode==="auto" && !isCapture)) {
+          renderer = new THREE.WebGLRenderer({...options,canvas,context});
+        } else context?.getExtension("WEBGL_lose_context")?.loseContext();
+      } catch (error) { console.warn("WebGL 2 unavailable",error); }
+    }
+    if (!renderer) {
+      lite = true;
+      startLite(canvas,()=>atmosphere,()=>paused);
+      return;
+    }
+    quality = new AdaptivePerformance(isCapture ? "quality" : settings.perfMode, tier);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.06;
@@ -713,7 +743,6 @@ function createAiqingLakeEngine() {
     waterSim.addWorldImpulse(-1.2, 3.8, 0.5, 0.025);
     waterSim.addWorldImpulse(4.4, 1.5, 0.45, -0.020);
 
-    lastFrameMs = performance.now();
     if (!isCapture) {
       requestAnimationFrame(animate);
     }
@@ -727,7 +756,7 @@ function createAiqingLakeEngine() {
       currentSeasonWeights[k] += (tgt - currentSeasonWeights[k]) * Math.min(1, dt * 2.2);
     }
     updateCamera(dt);
-    renderWorld(dt,false);
+    renderWorld(dt,profiles[3]);
   }
 
   return {
@@ -780,10 +809,15 @@ function createAiqingLakeEngine() {
         total: actors ? actors.totalEaten : 0,
       };
     },
+    performanceInfo() {
+      if (lite) return {lite:true,label:"轻量壁纸",fps:15};
+      return {lite:false,label:quality.profile.label,fps:quality.limit(wallpaperLocked)};
+    },
     getSettings() {
       return JSON.parse(JSON.stringify(settings));
     },
     applySettings(next) {
+      const previous = settings.perfMode;
       settings = {
         ...settings,
         ...next,
@@ -791,13 +825,19 @@ function createAiqingLakeEngine() {
       };
       manualLanternOverride = null;
       saveSettings(settings);
+      if (previous !== settings.perfMode) {
+        if (lite || settings.perfMode==="lite") { location.reload(); return; }
+        quality.select(settings.perfMode);
+      }
       if (actors) actors.syncPopulation(settings.counts, settings.size, customFish);
       onResize();
     },
     resetSettings() {
       settings = defaultSettings();
+      quality?.select(settings.perfMode);
       manualLanternOverride = null;
       saveSettings(settings);
+      if (lite) { location.reload(); return; }
       if (actors) actors.syncPopulation(settings.counts, settings.size, customFish);
       onResize();
     },
