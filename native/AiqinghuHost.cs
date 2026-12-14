@@ -667,6 +667,27 @@ namespace AiqinghuDesktop
             }
         }
 
+        private MusicMonitor _music;
+        private ToolStripMenuItem _danceMenu, _automatic;
+        private readonly System.Windows.Forms.Timer _pulse = new System.Windows.Forms.Timer { Interval = 50 };
+        private MusicSignal _lastPulse;
+
+        private void MonitorMusic(bool enabled)
+        {
+            if (enabled && !_quitting && !_paused && _danceMenu.Enabled)
+            {
+                if (_music == null) _music = new MusicMonitor();
+                _pulse.Start();
+            }
+            else
+            {
+                _pulse.Stop();
+                if (_music != null) _music.Dispose();
+                _music = null;
+                _lastPulse = null;
+            }
+        }
+
         private void InitTray()
         {
             _trayMenu = new ContextMenuStrip();
@@ -679,6 +700,27 @@ namespace AiqinghuDesktop
             _trayMenu.Items.Add(_miToggleWall);
             _trayMenu.Items.Add(miResetCam);
             _trayMenu.Items.Add(_miLogin);
+            _danceMenu = new ToolStripMenuItem("湖畔共舞") { Enabled = false };
+            _automatic = new ToolStripMenuItem("随电脑音乐自动起舞", null,
+                (s,e) => PostToJs("dance:auto", !_automatic.Checked));
+            _danceMenu.DropDownItems.Add(_automatic);
+            _danceMenu.DropDownItems.Add(new ToolStripSeparator());
+            int step = 0;
+            foreach (string name in new [] { "一湖心动", "八字相逢", "双环圆舞", "清荷绽放" })
+            {
+                int index = step++;
+                _danceMenu.DropDownItems.Add("试舞 · " + name, null, (s,e) => PostToJs("dance:preview", index));
+            }
+            _danceMenu.DropDownItems.Add("结束试舞", null, (s,e) => PostToJs("dance:preview", -1));
+            _trayMenu.Items.Add(_danceMenu);
+            _pulse.Tick += (s,e) => {
+                if (_music == null) return;
+                var signal = _music.Latest;
+                if (_lastPulse != null && !signal.playing && !_lastPulse.playing &&
+                    signal.available == _lastPulse.available) return;
+                _lastPulse = signal;
+                PostToJs("dance:pulse", signal);
+            };
             _trayMenu.Items.Add(new ToolStripSeparator());
             _trayMenu.Items.Add(new ToolStripMenuItem("检查更新（当前 v" + ReleaseUpdate.Current + "）", null, CheckForUpdates));
             _trayMenu.Items.Add(miQuit);
@@ -813,6 +855,12 @@ namespace AiqinghuDesktop
                 }
 
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(BuildPreloadBridgeScript());
+                core.NavigationStarting += (s,e) => {
+                    if (!e.Uri.StartsWith("https://aiqinghu.example/", StringComparison.OrdinalIgnoreCase))
+                    { e.Cancel = true; return; }
+                    _danceMenu.Enabled = false;
+                    MonitorMusic(false);
+                };
                 core.WebMessageReceived += OnWebMessageReceived;
 
                 core.DOMContentLoaded += (s, e) =>
@@ -956,6 +1004,8 @@ namespace AiqinghuDesktop
       } else if (msg.channel === 'clipboard:value') {
         clipCache = String(msg.value || '');
         emit('clipboard:value', clipCache);
+      } else if (msg.channel === 'dance:pulse' || msg.channel === 'dance:auto' || msg.channel === 'dance:preview') {
+        window.dispatchEvent(new CustomEvent(msg.channel, {detail:msg.value}));
       } else if (msg.channel === 'render:pause') {
         window.dispatchEvent(new CustomEvent('aiqinghu:pause', {detail:!!msg.value}));
       } else if (msg.channel === 'camera:reset') {
@@ -1050,6 +1100,13 @@ namespace AiqinghuDesktop
                 string type = Convert.ToString(dict["type"]);
                 object payload = dict.ContainsKey("payload") ? dict["payload"] : null;
 
+                if (type == "dance:listen" && e.Source.StartsWith("https://aiqinghu.example/", StringComparison.OrdinalIgnoreCase))
+                {
+                    _danceMenu.Enabled = true;
+                    _automatic.Checked = payload is bool && (bool)payload;
+                    MonitorMusic(_automatic.Checked);
+                    return;
+                }
                 if (type == "engine:3d-ready" || type == "engine:lite-ready" || type == "engine:js-error")
                 {
                     AppBootstrap.LogStartup(type, Convert.ToString(payload));
@@ -1346,6 +1403,7 @@ namespace AiqinghuDesktop
             if (force || pause != _paused)
             {
                 _paused = pause;
+                MonitorMusic(_automatic.Checked);
                 PostToJs("render:pause", pause);
             }
         }
@@ -1364,6 +1422,8 @@ namespace AiqinghuDesktop
                 return;
             }
             AppBootstrap.LogStartup("before-quit", "wallpaperOn=" + (_wallpaperOn ? "true" : "false"));
+            MonitorMusic(false);
+            _pulse.Dispose();
             StopDeskInputHelper();
             Win32Interop.UnregisterHotKey(Handle, HOTKEY_F11_ID);
             if (_wallpaperOn)

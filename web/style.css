@@ -355,3 +355,18 @@ html, body {
   .cam-bar button { white-space: nowrap; font-size: clamp(10px, 2.9vw, 12px); padding: 5px clamp(3px, 1.4vw, 10px); }
   .journal { top: 58px; right: 8px; }
 }
+
+#dance-card {
+  padding: 12px 13px; border-radius: 12px; background: #e8f0e9;
+  border: 1px solid rgba(29,92,85,.14); font-size: 13px;
+}
+.dance-switch, .dance-actions { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.dance-switch small { display:block; color: var(--accent); margin-top:3px; }
+#music-dance { width:18px; height:18px; accent-color:var(--accent); cursor:pointer; }
+#dance-card p { color:var(--ink-soft); font-size:11.5px; margin:7px 0 10px; line-height:1.55; }
+.dance-actions button, .dance-actions select {
+  font:inherit; font-size:12px; padding:6px; border-radius:8px; cursor:pointer;
+  background:#fffcf6; border:1px solid var(--border); color:var(--accent);
+}
+.dance-actions select { flex:1; min-width:0; }
+#dance-start { background:var(--accent); color:white; padding-inline:11px; }

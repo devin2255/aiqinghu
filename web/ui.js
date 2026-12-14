@@ -318,6 +318,8 @@
     $("fish-info").checked = s.fishInfoVisible;
     $("lantern-mode").value = s.lanternMode;
     $("perf-mode").value = s.perfMode;
+    $("music-dance").checked = s.musicDance;
+    $("dance-status").textContent = AiqingLake.danceStatus();
     const perf = AiqingLake.performanceInfo();
     $("perf-status").textContent = perf.lite ? "轻量壁纸 · 雨雪动画，切换模式会重新载入" :
       `当前${perf.label} · 上限 ${perf.fps} 帧/秒`;
@@ -577,6 +579,7 @@
         { label: "全湖航拍", fn: () => AiqingLake.focusLandmark?.("aerial") },
         { label: "近赏飞檐六角亭", fn: () => AiqingLake.focusLandmark?.("pavilion") },
         { label: "近看白天鹅", fn: () => AiqingLake.focusLandmark?.("swans") },
+        { label: "共舞视角", fn: () => AiqingLake.focusLandmark("dance") },
         { label: "近观石墩与游鱼", fn: () => AiqingLake.focusLandmark?.("koi") },
       ] : []),
       ...(!AiqingLake.performanceInfo().lite ? [{ label: "投喂一把鱼粮", fn: () => AiqingLake.feedBurst() }] : []),
@@ -629,7 +632,7 @@
 
     AiqingLake.init($("pond"));
     if (AiqingLake.performanceInfo().lite) {
-      for (const id of ["cam-bar","btn-rank","btn-koi"]) $(id).style.display="none";
+      for (const id of ["cam-bar","btn-rank","btn-koi","dance-card"]) $(id).style.display="none";
       $("hint").textContent = "轻量壁纸 · 保留天气、专注与纸条 · 按 F11 铺到桌面";
       if (AiqingLake.getSettings().perfMode !== "lite") toast("未检测到可用的 3D 加速，已切换到轻量壁纸");
     }
@@ -751,6 +754,22 @@
       renderNotes();
       toast("时光纸条已藏进六角亭");
     });
+
+    // Music settings are immediate so stopping the monitor never waits for Save.
+    $("music-dance").addEventListener("change",e=>{
+      AiqingLake.setMusicDance(e.target.checked);
+      $("dance-status").textContent=AiqingLake.danceStatus();
+    });
+    window.addEventListener("dance:auto",e=>{ $("music-dance").checked=!!e.detail; });
+    $("dance-start").addEventListener("click",()=>{
+      closeOverlays();
+      AiqingLake.previewDance(Number($("dance-choice").value));
+    });
+    $("dance-stop").addEventListener("click",()=>AiqingLake.previewDance(-1));
+    setInterval(()=>{
+      if(!$("overlay-fish").classList.contains("hidden"))
+        $("dance-status").textContent=AiqingLake.danceStatus();
+    },500);
 
     // Settings modal events
     $("fish-size").addEventListener("input", () => {

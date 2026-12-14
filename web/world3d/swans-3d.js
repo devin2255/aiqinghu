@@ -1,4 +1,5 @@
-import { swanPose,planSwanRoute } from "./swan-route-3d.js";
+import { blendPair,swanDuet } from "./lake-dance.js";
+import { swanPose,planSwanRoute,safeSwanPose } from "./swan-route-3d.js";
 export { swanPose };
 import * as THREE from "../vendor/three.module.min.js";
 
@@ -102,8 +103,9 @@ function parts() {
   return {add,oval,finish};
 }
 
-function plumage(){
+function plumage(wing=0){
   const p=parts();
+  if(!wing){
   p.add(loft([
     [-.672,.136,.002,.002],[-.56,.098,.07,.104],[-.46,.081,.128,.167],
     [-.31,.073,.177,.218],[-.15,.065,.202,.244],[.02,.064,.21,.246],
@@ -113,7 +115,8 @@ function plumage(){
   // Tapering fan and layered folded primaries, with faint cool shadow at the roots.
   for(let k=-4;k<=4;k++)
     p.oval(-.491+.014*Math.abs(k),.13,.017*k,.226,.039,.051,0xf8f6ed,shadow,-.18,.067*k,.24);
-  for(const side of [-1,1]){
+  }
+  for(const side of (wing?[wing]:[])){
     p.oval(-.108,.181,.133*side,.403,.136,.11,white,shadow,-.111,0,.20,24);
     for(let k=0;k<9;k++){
       const t=k/8;
@@ -183,6 +186,15 @@ function rig(parent,index,geometries,route){
   group.scale.setScalar(index ? .94 : 1.035);
   parent.add(group);
   group.add(head);
+  const wings=[-1,1].map((side,i)=>{
+    const joint=new THREE.Group();
+    joint.position.set(.08,.14,.08*side);
+    const mesh=new THREE.Mesh(geometries[i+3],ivory);
+    mesh.position.copy(joint.position).negate();
+    mesh.castShadow=mesh.receiveShadow=true;
+    joint.add(mesh);group.add(joint);
+    return joint;
+  });
   const neck=neckMesh();
   for(const [joint,geo,material] of [[group,geometries[0],ivory],[group,neck,ivory],
       [head,geometries[1],ivory],[head,geometries[2],bill]]){
@@ -194,8 +206,13 @@ function rig(parent,index,geometries,route){
   const tangent=new THREE.Vector3(), normal=new THREE.Vector3(),side=new THREE.Vector3();
   const pt=new THREE.Vector3(),axis=new THREE.Vector3(0,0,1);
   const tip=new THREE.Vector3();
-  function animate(time,water){
-    const pose=swanPose(index,time,route);
+  function animate(time,water,pose=swanPose(index,time,route)){
+    const lift=pose.wing||0;
+    wings.forEach((joint,i)=>{
+      joint.rotation.x=(i?-1:1)*lift*.93;
+      joint.rotation.z=-.74*lift;
+      joint.rotation.y=(i?1:-1)*lift*.48;
+    });
     const {x,z,fx,fz,reach,speed,dive,depth,pitch,bow}=pose, phase=time+index*4.71;
     const bob=.009*sin(2.12*phase)+.005*sin(3.71*phase);
     const rest=(1-reach)*(1-dive);
@@ -258,14 +275,46 @@ function rig(parent,index,geometries,route){
 export class SwanPair {
   constructor(parent,plants=[]){
     const route=planSwanRoute(plants);
+    this.route=route;
+    this.localPlants=plants.filter(p=>p.x>1&&p.x<14&&p.z>-1&&p.z<12);
     this.birds=[];
+    this.clock=0;this.last=0;this.pace=1;
     if(!route)return;
-    const geometries=[plumage(),...face()];
+    const geometries=[plumage(),...face(),plumage(-1),plumage(1)];
     this.birds=[rig(parent,0,geometries,route),rig(parent,1,geometries,route)];
     this.update(0);
   }
-  update(time,water){
-    for(const bird of this.birds)bird.animate(time,water);
+  update(time,water,dance){
+    if(!this.birds.length)return;
+    const elapsed=Math.max(0,time-this.last),dt=Math.min(.1,elapsed);
+    this.last=time;
+    // Finish a dive or a distant leg on the verified patrol path. Leave and
+    // rejoin at the same pair of safe surface positions, never across a pier.
+    if(!this.anchor){
+      const speed=dance?.active?4.5:1;
+      this.pace+=(speed-this.pace)*(1-Math.exp(-2.4*dt));
+      this.clock+=elapsed*this.pace;
+      const poses=[0,1].map(i=>swanPose(i,this.clock,this.route));
+      if(dance?.active && poses.every(p=>!p.dive && p.x>=4 && p.x<=9.6 && p.z>=2.65 && p.z<=7.96)){
+        this.anchor=poses;
+        this.pair=poses;
+        this.pace=1;
+      }
+      this.birds.forEach((bird,i)=>bird.animate(time,water,poses[i]));
+      return;
+    }
+    const target=dance?.active?swanDuet(dance):this.anchor;
+    let pair=blendPair(this.pair,target,dt);
+    if(!pair.every(p=>safeSwanPose(p,this.localPlants))) {
+      pair=blendPair(this.pair,this.anchor,dt);
+      if(!pair.every(p=>safeSwanPose(p,this.localPlants)))pair=this.pair;
+    }
+    this.pair=pair;
+    this.birds.forEach((bird,i)=>bird.animate(time,water,pair[i]));
+    if(!dance?.active && pair.every((p,i)=>{
+      const q=this.anchor[i];
+      return Math.hypot(q.x-p.x,q.z-p.z,q.fx-p.fx,q.fz-p.fz,p.reach-q.reach,p.wing)<.01;
+    })) this.anchor=null;
   }
 }
 

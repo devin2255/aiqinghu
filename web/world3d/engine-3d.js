@@ -5,6 +5,7 @@
 // F11 desktop wallpaper mode), raycast 3D interaction, and window.AiqingLake API.
 // ============================================================================
 
+import { dances } from "./lake-dance.js";
 import { AdaptivePerformance, graphicsTier, pixelRatio, profiles } from "./performance.js";
 import { startLite } from "./lite.js";
 import * as THREE from "../vendor/three.module.min.js";
@@ -55,6 +56,10 @@ const CAMERA_PRESETS = {
     pos: new THREE.Vector3(PAVILION_3D.x - 9.1, 3.7, PAVILION_3D.z + 13.2),
     target: new THREE.Vector3(PAVILION_3D.x - 0.6, 2.72, PAVILION_3D.z + 0.9),
   },
+  dance: {
+    pos: new THREE.Vector3(1.26,15.75,5.43),
+    target: new THREE.Vector3(7.26,0,5.43),
+  },
   swans: {
     pos: new THREE.Vector3(-3.1,4.65,7.45),
     target: new THREE.Vector3(9.2,.23,7.44),
@@ -101,6 +106,7 @@ function createAiqingLakeEngine() {
       fishInfoVisible: true,
       lanternMode: "auto",
       perfMode: "auto",
+      musicDance: true,
     };
   }
 
@@ -653,12 +659,27 @@ function createAiqingLakeEngine() {
     });
   }
 
+  function enableDance(value) {
+    if(!actors)return;
+    settings.musicDance=!!value;
+    actors.dance.enable(settings.musicDance);
+    window.chrome?.webview?.postMessage({type:"dance:listen",payload:settings.musicDance});
+  }
+
+  function previewDance(index){
+    if(!actors)return;
+    actors.dance.preview(index);
+    if(index>=0 && !wallpaperLocked)focusLandmark("dance");
+    emit("onToast",index>=0 ? "试舞 · "+dances[index]+"，天鹅和鱼群正在集合" : "试舞已结束");
+  }
+
   function init(canvasEl) {
     canvas = canvasEl;
     const urlParams = new URLSearchParams(location.search);
     const isCapture = urlParams.get("capture") === "1";
     window.addEventListener("aiqinghu:pause", e => {
       paused = !!e.detail;
+      if(paused && actors)actors.dance.receive({playing:false});
       quality?.reset();
     });
     const options = {antialias:true, alpha:false, preserveDrawingBuffer:isCapture,
@@ -722,6 +743,16 @@ function createAiqingLakeEngine() {
     scene.add(waterSim.mesh);
     actors = new ActorsAndWeather3D(scene, campus.sharedUniforms, campus.treeCrownEmitters, campus.lotus.plants);
 
+    if(!isCapture){
+      window.addEventListener("dance:pulse",e=>actors.dance.receive(e.detail));
+      window.addEventListener("dance:auto",e=>{
+        enableDance(e.detail);
+        saveSettings(settings);
+        emit("onToast",settings.musicDance?"已开启随音乐共舞":"已关闭随音乐共舞");
+      });
+      window.addEventListener("dance:preview",e=>previewDance(e.detail));
+      enableDance(settings.musicDance);
+    }
     actors.syncPopulation(settings.counts, settings.size, customFish);
     resolveSeasonTargets();
     currentSeasonWeights = { ...targetSeasonWeights };
@@ -809,6 +840,20 @@ function createAiqingLakeEngine() {
         total: actors ? actors.totalEaten : 0,
       };
     },
+    previewDance,
+    setMusicDance(value) {
+      enableDance(value);
+      saveSettings(settings);
+    },
+    danceStatus() {
+      const d=actors?.dance;
+      if(!d)return "轻量壁纸暂不支持共舞";
+      if(d.manual>=0)return "试舞中 · "+dances[d.manual];
+      if(!d.enabled)return "自动共舞已关闭";
+      if(!window.chrome?.webview)return "开发预览 · 可手动试舞";
+      if(d.active)return dances[d.kind]+" · "+Math.round(d.bpm)+" BPM";
+      return d.signal.available===false?"等待可用的播放设备":"等待电脑播放音乐";
+    },
     performanceInfo() {
       if (lite) return {lite:true,label:"轻量壁纸",fps:15};
       return {lite:false,label:quality.profile.label,fps:quality.limit(wallpaperLocked)};
@@ -835,6 +880,7 @@ function createAiqingLakeEngine() {
     resetSettings() {
       settings = defaultSettings();
       quality?.select(settings.perfMode);
+      enableDance(settings.musicDance);
       manualLanternOverride = null;
       saveSettings(settings);
       if (lite) { location.reload(); return; }

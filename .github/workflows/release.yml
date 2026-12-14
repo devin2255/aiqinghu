@@ -2,7 +2,7 @@ name: Windows 安装版
 on:
   push:
     branches: [main]
-    paths: [package.json, .github/workflows/release.yml, installer/**, tools/build-dotnet-webview2.ps1, tools/test-install.ps1, native/ReleaseUpdate.cs]
+    paths: [package.json, .github/workflows/release.yml, installer/**, tools/build-dotnet-webview2.ps1, tools/test-install.ps1, native/ReleaseUpdate.cs, native/MusicMonitor.cs, test/MusicMeterTest.cs]
   workflow_dispatch:
 permissions:
   contents: read

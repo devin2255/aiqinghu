@@ -111,7 +111,7 @@ $portableArgs = $commonRefs + @(
   "/resource:$deskInputCs,desk-input.cs",
   "/resource:$webZip,web.zip",
   "/out:$outPortable",
-  $csPath, $updateSource, $info
+  $csPath, $updateSource, $info, (Join-Path $root "native\MusicMonitor.cs")
 )
 
 Write-Host "[WebView2] Compiling ultra-light single-file portable 3D exe -> $outPortable ..."

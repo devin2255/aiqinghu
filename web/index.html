@@ -15,6 +15,7 @@
     <button type="button" data-cam="aerial" title="按实景航拍方向查看湖岸、爱情岛和周边校园">全湖航拍</button>
     <button type="button" data-cam="pavilion" title="拉近细看飞檐六角琉璃亭">近赏六角亭</button>
     <button type="button" data-cam="swans" title="看一对白天鹅在荷叶与汀步之间游弋">近看天鹅</button>
+    <button type="button" data-cam="dance" title="俯看湖畔共舞">共舞视角</button>
     <button type="button" data-cam="koi" title="拉近观看水中石墩与3D锦鲤">近观游鱼</button>
   </div>
 
@@ -176,6 +177,23 @@
               <option value="lite">轻量壁纸（无 3D）</option>
             </select>
           </label>
+          <section id="dance-card" aria-label="湖畔共舞">
+            <label class="dance-switch">
+              <span><strong>湖畔共舞</strong><small id="dance-status"></small></span>
+              <input type="checkbox" id="music-dance" aria-label="随电脑音乐自动起舞">
+            </label>
+            <p>随电脑音乐自动起舞 · 仅在本机分析节拍，不使用麦克风。开关即时生效。</p>
+            <div class="dance-actions">
+              <select id="dance-choice" aria-label="试舞队形">
+                <option value="0">一湖心动</option>
+                <option value="1">八字相逢</option>
+                <option value="2">双环圆舞</option>
+                <option value="3">清荷绽放</option>
+              </select>
+              <button type="button" id="dance-start">试舞</button>
+              <button type="button" id="dance-stop">结束试舞</button>
+            </div>
+          </section>
           <div class="tips-box">
             <strong>桌面壁纸快捷键</strong>
             <p>按 <code>F11</code> 可一键将爱情湖铺到 Windows 桌面图标之下，再按 <code>F11</code> 或单击托盘图标即可恢复窗口。</p>

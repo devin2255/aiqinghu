@@ -23,6 +23,7 @@ import {
 import { createFishSkinTexture, getFishScaleNormalMap, getFishSkinRoughnessMap } from "./procedural-textures.js";
 import { SPECIES_3D_PROFILES, buildSculptedFishGeometry } from "./fish-models-3d.js";
 
+import { LakeDance,followSlot } from "./lake-dance.js";
 import { moveFish } from "./swim-navigation-3d.js";
 import { SwanPair } from "./swans-3d.js";
 import { RainField } from "./rain-3d.js";
@@ -360,6 +361,7 @@ export class ActorsAndWeather3D {
     this.globalSizeMul = 1.0;
 
     this._initPellets();
+    this.dance = new LakeDance();
     this.swans = new SwanPair(this.wildlifeGroup,plants);
     this._initSparrowsAndDragonflies(plants);
     this.rainField = new RainField(plants);
@@ -783,7 +785,8 @@ export class ActorsAndWeather3D {
   }
 
   update({ dt, time, camera, waterSim, seasonWeights, effect, windDir, windStrength, onFishEat = null }) {
-    this.swans.update(time,waterSim);
+    this.dance.tick(dt,this,waterSim);
+    this.swans.update(time,waterSim,this.dance);
     this._updatePelletsAndFish(dt, time, waterSim, seasonWeights, onFishEat);
     this._updateSparrowsAndDragonflies(dt, time, waterSim, seasonWeights, effect);
     const growth = Math.min(1, (seasonWeights.summer||0)*1.05 + (seasonWeights.spring||0)*.28
@@ -889,8 +892,29 @@ export class ActorsAndWeather3D {
       }
 
       const fleeing=f.burstTimer>0 && f.fleeHeading!=null;
+      const dance=this.dance;
+      const spot=!targetPellet && !fleeing && dance?.amount ? dance.target(f) : null;
+      if(spot){
+        const mix=dance.amount;
+        targetY+=(-spot.depth-targetY)*mix;
+        const dx=spot.x-f.x,dz=spot.z-f.z;
+        const d=Math.hypot(dx,dz);
+        const pull=5*mix/Math.max(.25,d);
+        desX=desX*(1-mix*.86)+dx*pull;
+        desZ=desZ*(1-mix*.86)+dz*pull;
+        targetSpeed+=(Math.min(1.78,.51+d*1.8)-targetSpeed)*mix;
+      }
+      // A warm, restrained glint on the scales keeps dark fish readable
+      // over the stones. Ease it away when a fish breaks formation.
+      if(spot || f.gleam){
+        const shine=spot ? dance.amount*(.045+.055*dance.accent) : 0;
+        f.gleam=(f.gleam||0)+(shine-(f.gleam||0))*(1-Math.exp(-dt*6));
+        if(f.gleam<.0001)f.gleam=0;
+        f.mat.emissive?.setRGB(f.gleam,f.gleam*.77,f.gleam*.35);
+      }
       const goal=fleeing?f.fleeHeading:Math.atan2(desZ,desX);
-      moveFish(f,dt,length,goal,targetSpeed,fleeing?4.2:targetPellet?3.45:2.15);
+      if(!spot || !followSlot(f,spot,dt,length,dance.amount))
+        moveFish(f,dt,length,goal,targetSpeed,fleeing?4.2:targetPellet||spot?3.45:2.15);
 
       const bedY = lakeBedDepthAt(f.x, f.z);
       const surface = -Math.max(.08, length*(targetPellet ? .165 : .196));
@@ -898,7 +922,8 @@ export class ActorsAndWeather3D {
       const prevY = f.y;
       const depth = THREE.MathUtils.clamp(targetY,bottom,surface);
       f.y = THREE.MathUtils.clamp(f.y + (depth-f.y)*(1-Math.exp(-dt*(targetPellet?3.5:1.75))),bottom,surface);
-      const work = targetPellet || f.burstTimer>0 ? 1 : thrust;
+      const work = targetPellet || f.burstTimer>0 ? 1 :
+        spot ? Math.min(1, .32+.27*thrust+.45*dance.accent) : thrust;
       const effort = .28+.46*work+Math.min(.42,.14*Math.abs(f.turnRate)+f.speed*.21);
       f.swimPhase += dt*(2.3+work*1.8+4.1*f.speed/Math.max(.34,length));
       const fu = f.mat.userData.fishUniforms;

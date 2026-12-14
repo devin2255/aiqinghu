@@ -17,6 +17,10 @@ New-Item -ItemType Directory $env:AIQINGHU_DATA_DIR | Out-Null
 $marker = Join-Path $env:AIQINGHU_DATA_DIR 'keep.txt'
 Set-Content $marker 'saved'
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+& $csc /nologo /out:dist\test-music.exe native\MusicMonitor.cs test\MusicMeterTest.cs
+if ($LASTEXITCODE -ne 0) { throw 'Music test compilation failed' }
+& .\dist\test-music.exe
+if ($LASTEXITCODE -ne 0) { throw 'Music checks failed' }
 & $csc /nologo /r:System.Net.Http.dll /r:System.Web.Extensions.dll /out:dist\test-update.exe native\ReleaseUpdate.cs test\ReleaseUpdateTest.cs
 if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed' }
 & .\dist\test-update.exe $setup
@@ -35,10 +39,10 @@ function Assert-Install([string] $Expected) {
 
 # Seed the previous installer metadata, then upgrade without specifying a path.
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-& $iscc /Q /DAppVersion=1.0.0 /Fseed installer\aiqinghu.iss
+& $iscc /Q /DAppVersion=1.1.0 /Fseed installer\aiqinghu.iss
 if ($LASTEXITCODE -ne 0) { throw 'Seed installer compilation failed' }
 Invoke-Setup (Resolve-Path 'dist\seed.exe').Path ('/DIR="' + $target + '"')
-Assert-Install '1.0.0'
+Assert-Install '1.1.0'
 if (!(Test-Path $run)) { New-Item -Path $run | Out-Null }
 Set-ItemProperty $run AiqinghuDesktop3D '"C:\Old\Aiqinghu.exe" --aiqinghu-login'
 Invoke-Setup $setup ''
