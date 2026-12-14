@@ -4,9 +4,9 @@
 <rect width="960" height="276" rx="18" fill="#0d3036"/>
 <g font-family="system-ui, sans-serif" fill="#e6f8ef">
 <text x="34" y="42" font-size="18" fill="#94dac9">累计下载 · Windows x64</text>
-<text x="34" y="91" font-size="38" font-weight="700">2</text>
+<text x="34" y="91" font-size="38" font-weight="700">5</text>
 <text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">2026-12-14 UTC</text>
-<text x="926" y="84" text-anchor="end" font-size="18">EXE  1　 ·　 历史 ZIP  1</text>
+<text x="926" y="84" text-anchor="end" font-size="18">EXE  4　 ·　 历史 ZIP  1</text>
 <path stroke="#315459" d="M34 116H926"/>
 <text x="480" y="185" text-anchor="middle" fill="#b2d1cf" font-size="19">首日数据已记录，下一次采集后显示曲线</text>
 </g></svg>
