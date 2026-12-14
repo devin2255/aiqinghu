@@ -100,13 +100,13 @@ npm ci
 npm start
 ```
 
-**Windows 原生打包**　在装有 64 位 .NET Framework 4.8 编译器、Windows PowerShell 5.1 和 Inno Setup 6（含简体中文语言包） 的 Windows 上执行。
+**Windows 原生打包**　在装有 64 位 .NET Framework 4.8 编译器、Windows PowerShell 5.1 和 Inno Setup 6.7.1 的 Windows 上执行。
 
 ```powershell
 npm run dist
 ```
 
-首次构建从 NuGet 获取指定版本的 WebView2 SDK，并核对三个 DLL 的 SHA-256。对外发布的安装程序位于 `dist/Aiqinghu-Setup-x64.exe`。
+首次构建从 NuGet 获取 WebView2 SDK，从 Inno Setup 源码仓库获取简体中文语言包，并核对三个 DLL 与语言包的 SHA-256。对外发布的安装程序位于 `dist/Aiqinghu-Setup-x64.exe`。
 
 <details>
 <summary><b>如果想改造这片湖，可以从这里开始</b></summary>

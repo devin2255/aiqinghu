@@ -123,6 +123,15 @@ $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
 if (-not (Test-Path $iscc)) {
   $iscc = (Get-Command ISCC.exe -ErrorAction Stop).Source
 }
+# Windows runner images do not always ship the Simplified Chinese translation.
+$language = Join-Path $distDir 'ChineseSimplified.isl'
+$languageHash = '7d544b9bb1d142cfa11f2e5d3cc8abe2e55f8e066c5124e3772675aa236e1278'
+if (!(Test-Path $language) -or (Get-FileHash $language).Hash -ne $languageHash) {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+  $url = 'https://raw.githubusercontent.com/jrsoftware/issrc/is-6_7_1/Files/Languages/Unofficial/ChineseSimplified.isl'
+  Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $language
+  if ((Get-FileHash $language).Hash -ne $languageHash) { throw 'Invalid language file hash' }
+}
 $iss = Join-Path $root "installer\aiqinghu.iss"
 & $iscc "/DAppVersion=$version" $iss
 if ($LASTEXITCODE -ne 0) { throw "安装包编译失败" }
