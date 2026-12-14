@@ -1,0 +1,15 @@
+node_modules/
+dist/
+native/packages/webview2/lib/
+native/packages/webview2/runtimes/
+*.log
+.env
+.env.*
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+__pycache__/
+.DS_Store
+Thumbs.db

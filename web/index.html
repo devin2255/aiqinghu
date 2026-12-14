@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>爱情湖 · 安理北校四季养鱼桌面</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="pond"></canvas>
+
+  <!-- 窗口模式 3D 视角快捷栏（铺到桌面壁纸模式自动隐藏并锁回经典视角） -->
+  <div id="cam-bar" class="cam-bar" aria-label="3D视角切换">
+    <button type="button" data-cam="classic" class="active" title="从湖面望向六角亭、三孔石桥和梧桐大道">经典视角</button>
+    <button type="button" data-cam="aerial" title="按实景航拍方向查看湖岸、爱情岛和周边校园">全湖航拍</button>
+    <button type="button" data-cam="pavilion" title="拉近细看飞檐六角琉璃亭">近赏六角亭</button>
+    <button type="button" data-cam="swans" title="看一对白天鹅在荷叶与汀步之间游弋">近看天鹅</button>
+    <button type="button" data-cam="koi" title="拉近观看水中石墩与3D锦鲤">近观游鱼</button>
+  </div>
+
+  <div id="hint" class="hint">拖拽环绕视角 · 滚轮拉近看鱼与六角亭 · 单击水面投喂 · 点六角亭点灯/双击写纸条 · F11 铺到桌面</div>
+  <div id="tip" class="tip hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="menu" class="menu hidden"></div>
+
+  <!-- 湖畔旧记（默认定位：安徽 · 淮南） -->
+  <aside class="journal" id="journal" data-view="compact" aria-label="湖畔旧记">
+    <div class="j-top">
+      <div class="j-kicker">湖畔旧记 · 安理北校</div>
+      <div class="j-controls">
+        <button id="btn-demo" class="icon-btn" type="button" title="四季与天气预览" aria-label="四季与天气预览">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4L19 19M19 5l-1.6 1.6M6.6 17.4L5 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <button id="journal-hide" class="j-link" type="button" title="隐藏湖畔旧记，右键湖面可找回">隐藏</button>
+        <button id="journal-toggle" class="j-toggle" type="button" aria-expanded="false" aria-label="展开湖畔旧记">▾</button>
+      </div>
+    </div>
+
+    <div class="j-content">
+      <div class="j-time-row">
+        <div class="j-time" id="clock">--:--</div>
+        <div class="j-tz" id="season-pill">盛夏</div>
+      </div>
+      <div class="j-date" id="date-label"></div>
+      <div class="j-place-row">
+        <span class="j-place" id="place-label">安徽 · 淮南</span>
+        <span class="j-now" id="now-label">晴 · 26°C</span>
+      </div>
+      <div id="timer-status" class="j-timer-status">专注未开始 · 25:00</div>
+
+      <div id="journal-detail" hidden>
+        <div class="j-days" id="days"></div>
+        <div class="j-foot">
+          <span>天气 · Open-Meteo</span>
+          <button id="btn-city" type="button">切换城市</button>
+        </div>
+
+        <section class="j-agenda">
+          <div class="j-section-title">
+            <strong>今日事项</strong>
+            <button class="j-link" id="task-add" type="button">＋ 添加</button>
+          </div>
+          <form id="task-form" hidden>
+            <input id="task-input" maxlength="80" placeholder="写下今天要做的事…" required autocomplete="off" />
+            <button type="submit">保存</button>
+          </form>
+          <ul id="task-list"></ul>
+          <p id="task-empty" class="empty-tip">湖风正暖，今天还没有待办</p>
+        </section>
+
+        <div class="j-timer-actions">
+          <span>专注计时</span>
+          <div>
+            <button type="button" id="timer-toggle">开始 25 分钟</button>
+            <button type="button" id="timer-reset" hidden>重置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="j-actions">
+      <button id="btn-rank" type="button">干饭榜</button>
+      <button id="btn-notes" type="button">时光纸条</button>
+      <button id="btn-koi" type="button">自绘鱼</button>
+      <button id="btn-fish" type="button">设置</button>
+    </div>
+
+    <div id="demo-menu" class="demo hidden" role="menu"></div>
+  </aside>
+
+  <!-- 切换城市 -->
+  <div id="overlay-city" class="overlay hidden">
+    <div class="panel panel-sm" role="dialog" aria-labelledby="city-title">
+      <button class="x" type="button" data-close="overlay-city" aria-label="关闭">×</button>
+      <div class="eyebrow">WEATHER LOCATION</div>
+      <h2 id="city-title">选择城市天气</h2>
+      <p class="sub">默认显示安徽·淮南（安理工北校区所在地），也可切换为你所在的城市。</p>
+      <div class="search-row">
+        <input id="city-input" type="text" maxlength="20" placeholder="输入中文或拼音，如：淮南、合肥、杭州" />
+        <button id="city-search" type="button">搜索</button>
+      </div>
+      <div id="city-results" class="results"></div>
+      <div class="chips" id="city-chips"></div>
+    </div>
+  </div>
+
+  <!-- 干饭榜 -->
+  <div id="overlay-rank" class="overlay hidden">
+    <div class="panel panel-sm" role="dialog" aria-labelledby="rank-title">
+      <button class="x" type="button" data-close="overlay-rank" aria-label="关闭">×</button>
+      <div class="eyebrow">AIQING LAKE · TOP 10</div>
+      <h2 id="rank-title">今天，谁在爱情湖吃得最香？</h2>
+      <p class="sub">单击水面投喂即可实时记录本次开启后的鱼粮排行。</p>
+      <div class="rank-head"><span>鱼儿</span><span>吃到鱼粮</span></div>
+      <ol id="rank-list" class="rank-list"></ol>
+      <div id="rank-foot" class="rank-foot"></div>
+    </div>
+  </div>
+
+  <!-- 爱情岛时光纸条 -->
+  <div id="overlay-notes" class="overlay hidden">
+    <div class="panel panel-md" role="dialog" aria-labelledby="notes-title">
+      <button class="x" type="button" data-close="overlay-notes" aria-label="关闭">×</button>
+      <div class="eyebrow">HEXAGONAL PAVILION · TIME CAPSULE</div>
+      <h2 id="notes-title">爱情岛时光纸条</h2>
+      <p class="sub">把关于安理北校的旧回忆、或今天想留给未来的话，悄悄藏在六角亭里。</p>
+      <form id="note-form" class="note-form">
+        <textarea id="note-text" rows="3" maxlength="200" placeholder="例如：那年夏天期末周，抱着工程制图习题集坐在石墩边吹湖风…" required></textarea>
+        <div class="note-form-foot">
+          <input id="note-tag" type="text" maxlength="16" placeholder="落款 / 季节（可选）" />
+          <button type="submit" class="btn-primary">留存纸条</button>
+        </div>
+      </form>
+      <div id="notes-list" class="notes-list"></div>
+    </div>
+  </div>
+
+  <!-- 湖池设置 -->
+  <div id="overlay-fish" class="overlay hidden">
+    <div class="panel panel-lg" role="dialog" aria-labelledby="fish-title">
+      <button class="x" type="button" data-close="overlay-fish" aria-label="关闭">×</button>
+      <div class="eyebrow">LAKE SETTINGS</div>
+      <h2 id="fish-title">湖池设置</h2>
+      <div class="settings-grid">
+        <section>
+          <div class="size-row">
+            <label for="fish-size"><strong>默认鱼群大小</strong></label>
+            <div class="range-wrap">
+              <input id="fish-size" type="range" min="60" max="150" value="100" />
+              <output id="fish-size-value">100%</output>
+            </div>
+          </div>
+          <div id="fish-counts" class="fish-counts"></div>
+        </section>
+        <section class="settings-right">
+          <label class="toggle-card">
+            <input id="fish-info" type="checkbox" checked />
+            <span><strong>悬停显示鱼儿与地标提示</strong><small>鼠标移至鱼身或石墩、六角亭时展示名称</small></span>
+          </label>
+          <label class="select-card">
+            <span><strong>六角亭暖灯</strong><small>也可以直接单击湖中六角亭开关</small></span>
+            <select id="lantern-mode">
+              <option value="auto">随夜幕自动亮起（推荐）</option>
+              <option value="on">始终亮起</option>
+              <option value="off">保持关闭</option>
+            </select>
+          </label>
+          <label class="select-card">
+            <span><strong>画面性能</strong><small>自动平衡桌面常驻占用与流畅度</small></span>
+            <select id="perf-mode">
+              <option value="auto">自动（推荐）</option>
+              <option value="quality">画质优先</option>
+              <option value="smooth">流畅优先</option>
+            </select>
+          </label>
+          <div class="tips-box">
+            <strong>桌面壁纸快捷键</strong>
+            <p>按 <code>F11</code> 可一键将爱情湖铺到 Windows 桌面图标之下，再按 <code>F11</code> 或单击托盘图标即可恢复窗口。</p>
+          </div>
+        </section>
+      </div>
+      <div class="panel-foot">
+        <span id="fish-total-hint" class="sub"></span>
+        <div class="foot-btns">
+          <button id="fish-defaults" type="button">恢复默认</button>
+          <button id="fish-save" type="button" class="btn-primary">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自绘鱼画板 & 鱼卡 -->
+  <div id="overlay-koi" class="overlay hidden">
+    <div class="panel panel-lg" role="dialog" aria-labelledby="koi-title">
+      <button class="x" type="button" data-close="overlay-koi" aria-label="关闭">×</button>
+      <div class="eyebrow">CUSTOM KOI STUDIO</div>
+      <h2 id="koi-title">画一条放进爱情湖的鱼</h2>
+      <div class="studio-top">
+        <label>品种 <select id="custom-species"></select></label>
+        <label>大小 <input id="custom-scale" type="range" min="60" max="170" value="105" /> <span id="custom-scale-val">105%</span></label>
+        <label>笔刷 <input id="brush-size" type="range" min="4" max="28" value="12" /></label>
+        <button id="btn-import-card" type="button" title="从剪贴板收下朋友送的鱼卡">粘贴收鱼</button>
+      </div>
+      <div class="paint-stage">
+        <canvas id="koi-canvas" width="512" height="256"></canvas>
+      </div>
+      <div class="tool-row">
+        <div id="swatches" class="swatches"></div>
+        <div class="tool-btns">
+          <button type="button" data-tool="brush" class="on">画笔</button>
+          <button type="button" data-tool="eraser">橡皮</button>
+          <button type="button" id="btn-clear-paint">清空</button>
+        </div>
+      </div>
+      <div class="search-row">
+        <input id="koi-name" type="text" maxlength="14" placeholder="给鱼起个名字，如：桂香、洞山、小满" />
+        <button id="btn-rand-name" type="button">随机起名</button>
+        <button id="btn-release" type="button" class="btn-primary">放入爱情湖</button>
+      </div>
+      <div class="gallery-wrap">
+        <div class="gallery-head">已放养的自绘鱼（可分享鱼卡或移出）</div>
+        <div id="custom-gallery" class="gallery"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="seasons.js"></script>
+  <script src="china-cities.js"></script>
+  <script src="fish-renderer.js"></script>
+  <script type="module" src="world3d/engine-3d.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

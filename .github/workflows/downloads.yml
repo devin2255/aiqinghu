@@ -1,0 +1,37 @@
+name: 安装包下载趋势
+on:
+  workflow_run:
+    workflows: ["Windows 便携版与绿色版"]
+    branches: [main]
+    types: [completed]
+  schedule:
+    - cron: '17 16 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-asset-stats
+jobs:
+  snapshot:
+    if: >-
+      github.repository == 'devin2255/aiqinghu' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node tools/downloads.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Save daily snapshot
+        run: |
+          git add docs/stats/downloads.json docs/stats/downloads.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "docs: 更新安装包下载趋势"
+          git push origin HEAD:main

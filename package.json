@@ -1,0 +1,53 @@
+{
+  "name": "aiqinghu",
+  "version": "1.0.0",
+  "description": "爱情湖：安徽理工大学北校区四季 3D 物理养鱼桌面 (.NET + Edge WebView2 + Three.js WebGL2)",
+  "main": "main.js",
+  "author": "devin2255",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/world3d-layout.test.mjs test/nature.test.mjs test/downloads.test.mjs",
+    "dist": "powershell -ExecutionPolicy Bypass -File tools/build-dotnet-webview2.ps1",
+    "dist:portable": "powershell -ExecutionPolicy Bypass -File tools/build-dotnet-webview2.ps1"
+  },
+  "build": {
+    "appId": "local.aust.aiqinghu",
+    "productName": "爱情湖",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "desktop-layout.js",
+      "wallpaper.ps1",
+      "desk-input.cs",
+      "assets/**",
+      "web/**"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "executableName": "爱情湖",
+      "icon": "assets/aiqinghu-icon.ico",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "爱情湖.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devin2255/aiqinghu.git"
+  },
+  "homepage": "https://github.com/devin2255/aiqinghu#readme"
+}
