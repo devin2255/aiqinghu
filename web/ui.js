@@ -126,19 +126,22 @@
   }
 
   // ---- Weather via Open-Meteo ----
+  let weatherRequest;
   async function fetchWeather() {
+    weatherRequest?.abort();
+    const ctrl = weatherRequest = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
     $("place-label").textContent = city.province && city.province !== city.name ? `${city.province} · ${city.name}` : city.name;
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=${encodeURIComponent(city.tz || "Asia/Shanghai")}&forecast_days=3`;
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 4500);
       const res = await fetch(url, { signal: ctrl.signal });
-      clearTimeout(timer);
       if (!res.ok) throw new Error("weather");
       const data = await res.json();
-      const code = data.current?.weather_code ?? 0;
-      const [desc, effect] = WMO_MAP[code] || ["晴", "clear"];
-      const temp = Math.round(data.current?.temperature_2m ?? 22);
+      if (ctrl !== weatherRequest) return;
+      const code = data.current?.weather_code;
+      if (!WMO_MAP[code] || !Number.isFinite(data.current.temperature_2m)) throw new Error("missing weather");
+      const [desc, effect] = WMO_MAP[code];
+      const temp = Math.round(data.current.temperature_2m);
       const wind = Number(data.current?.wind_speed_10m || 0) / 18;
       liveWeather = { effect, wind };
       $("now-label").textContent = `${desc} · ${temp}°C`;
@@ -149,15 +152,19 @@
       const dMax = data.daily?.temperature_2m_max || [];
       const dMin = data.daily?.temperature_2m_min || [];
       daysEl.innerHTML = dayNames.map((dn, i) => {
-        const [dd] = WMO_MAP[dCodes[i] ?? 0] || ["晴"];
-        const lo = Math.round(dMin[i] ?? temp - 4);
-        const hi = Math.round(dMax[i] ?? temp + 4);
-        return `<div class="day"><b>${dn}</b><div>${dd}</div><span>${lo}°/${hi}°</span></div>`;
+        const [dd] = WMO_MAP[dCodes[i]] || ["—"];
+        const range = Number.isFinite(dMin[i]) && Number.isFinite(dMax[i])
+          ? Math.round(dMin[i]) + "°/" + Math.round(dMax[i]) + "°" : "—";
+        return `<div class="day"><b>${dn}</b><div>${dd}</div><span>${range}</span></div>`;
       }).join("");
       syncAtmosphere();
     } catch {
-      $("now-label").textContent = "清风拂面";
+      if (ctrl !== weatherRequest) return;
+      $("now-label").textContent = "天气暂不可用";
       $("days").innerHTML = `<div class="day"><b>今天</b><span>离线模式</span></div><div class="day"><b>明天</b><span>—</span></div><div class="day"><b>后天</b><span>—</span></div>`;
+    } finally {
+      clearTimeout(timer);
+      if (ctrl === weatherRequest) weatherRequest = null;
     }
   }
 
@@ -519,53 +526,110 @@
     });
   }
 
-  // ---- City Picker ----
-  function renderCityChips() {
-    const wrap = $("city-chips");
-    wrap.innerHTML = "";
-    QUICK_CITIES.forEach((c) => {
+  // ---- City picker: the bundled index works offline in both render modes. ----
+  function selectCity(next) {
+    saveCity(next);
+    liveWeather = {effect: "clear", wind: 0};
+    $("now-label").textContent = "更新中…";
+    $("days").replaceChildren();
+    syncAtmosphere();
+    fetchWeather();
+    closeOverlays();
+    toast("已切换至 " + next.name);
+  }
+
+  function initCityPicker() {
+    const input = $("city-input"), region = $("city-region"), group = $("city-group");
+    const box = $("city-results"), summary = $("city-summary");
+    const places = window.PondCities;
+    const groups = new Map();
+    let timer;
+
+    function renderResults() {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      box.replaceChildren();
+      box.scrollTop = 0;
+      if (!q && !region.value) {
+        summary.textContent = "常用地点";
+        return;
+      }
+      const hits = places.search(q, Infinity, region.value, group.value);
+      summary.textContent = hits.length ? "共 " + hits.length + " 个地点，点击查看天气" :
+        "没有匹配地点，请检查地区筛选或试试其他名称。";
+      let shown = 0;
+      function appendPage() {
+        const page = document.createDocumentFragment();
+        for (const place of hits.slice(shown, shown + 40)) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = place.fullName;
+          if (place.context) {
+            const path = document.createElement("small");
+            path.textContent = place.context;
+            b.appendChild(path);
+          }
+          b.addEventListener("click", () => selectCity({
+            name: place.fullName, province: place.context,
+            lat: place.latitude, lon: place.longitude, tz: place.timezone,
+          }));
+          page.appendChild(b);
+          shown++;
+        }
+        if (shown < hits.length) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.textContent = "显示更多（还有 " + (hits.length - shown) + " 个）";
+          more.addEventListener("click", () => { more.remove(); appendPage(); });
+          page.appendChild(more);
+        }
+        box.appendChild(page);
+      }
+      appendPage();
+    }
+
+    function updateGroups() {
+      const names = groups.get(region.value);
+      group.replaceChildren(new Option("全部市县", ""));
+      group.disabled = !names?.size;
+      if (names) for (const name of names) group.add(new Option(name, name));
+      renderResults();
+    }
+
+    $("btn-city").addEventListener("click", () => {
+      // Build the text index only when the picker is first opened.
+      if (!groups.size) {
+        region.add(new Option("全国", ""));
+        for (const r of places.all()) {
+          if (!groups.has(r.region)) {
+            groups.set(r.region, new Set());
+            region.add(new Option(r.region, r.region));
+          }
+          if (r.group) groups.get(r.region).add(r.group);
+        }
+      }
+      input.value = region.value = "";
+      updateGroups();
+      openOverlay("overlay-city");
+      input.focus();
+    });
+    region.addEventListener("change", updateGroups);
+    group.addEventListener("change", renderResults);
+    $("city-search").addEventListener("click", renderResults);
+    input.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(renderResults, 120);
+    });
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.isComposing) renderResults();
+    });
+    for (const c of QUICK_CITIES) {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = c.name === "淮南" ? "淮南（安理北校）" : c.name;
-      b.addEventListener("click", () => {
-        saveCity(c);
-        fetchWeather();
-        closeOverlays();
-        toast(`已切换至 ${c.name} 天气`);
-      });
-      wrap.appendChild(b);
-    });
-  }
-
-  function searchCities() {
-    const q = $("city-input").value.trim().toLowerCase();
-    const box = $("city-results");
-    box.innerHTML = "";
-    if (!q) return;
-    const pool = (typeof CHINA_CITIES !== "undefined" && Array.isArray(CHINA_CITIES)) ? CHINA_CITIES : QUICK_CITIES;
-    const hits = pool.filter((c) => {
-      const n = String(c.name || "").toLowerCase();
-      const p = String(c.pinyin || c.py || "").toLowerCase();
-      const prov = String(c.province || c.admin1 || "").toLowerCase();
-      return n.includes(q) || p.includes(q) || prov.includes(q);
-    }).slice(0, 8);
-    if (!hits.length) {
-      box.innerHTML = `<p class="sub">未找到匹配城市，试试输入地级市名称</p>`;
-      return;
+      b.addEventListener("click", () => selectCity(c));
+      $("city-chips").appendChild(b);
     }
-    hits.forEach((c) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      const prov = c.province || c.admin1 || "";
-      b.textContent = prov && prov !== c.name ? `${c.name} · ${prov}` : c.name;
-      b.addEventListener("click", () => {
-        saveCity({ name: c.name, province: prov, lat: Number(c.lat || c.latitude), lon: Number(c.lon || c.longitude), tz: "Asia/Shanghai" });
-        fetchWeather();
-        closeOverlays();
-        toast(`已切换至 ${c.name} 天气`);
-      });
-      box.appendChild(b);
-    });
   }
 
   // ---- Right-Click Context Menu ----
@@ -678,7 +742,7 @@
     setInterval(tickClock, 15000);
     renderDemoMenu();
     renderTasks();
-    renderCityChips();
+    initCityPicker();
     initCustomStudio();
     updateTimerUI();
     // Run external weather fetch after window.onload so slow/offline networks never hold WebView2 NavigationCompleted!
@@ -701,10 +765,6 @@
       e.stopPropagation();
       $("demo-menu").classList.toggle("hidden");
     });
-    $("btn-city").addEventListener("click", () => openOverlay("overlay-city"));
-    $("city-search").addEventListener("click", searchCities);
-    $("city-input").addEventListener("keydown", (e) => { if (e.key === "Enter") searchCities(); });
-
     $("task-add").addEventListener("click", () => {
       const form = $("task-form");
       form.hidden = !form.hidden;

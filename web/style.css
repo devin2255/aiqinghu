@@ -82,7 +82,8 @@ html, body {
   display: flex; justify-content: space-between; align-items: center;
   margin-top: 6px; font-size: 13px; font-weight: 600;
 }
-.j-now { color: var(--accent); }
+.j-now { color: var(--accent); white-space: nowrap; }
+.j-place { min-width: 0; overflow-wrap: anywhere; margin-right: 8px; }
 .j-timer-status { font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; }
 
 .j-days {
@@ -370,3 +371,16 @@ html, body {
 }
 .dance-actions select { flex:1; min-width:0; }
 #dance-start { background:var(--accent); color:white; padding-inline:11px; }
+
+#city-input { min-width: 0; }
+.city-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.city-filters select {
+  width: 100%; min-width: 0; padding: 8px; border-radius: 10px; font: inherit; font-size: 13px;
+  color: var(--ink); background: white; border: 1px solid var(--border); cursor: pointer;
+}
+.city-filters select:disabled { opacity: .65; cursor: default; }
+#city-summary { color: var(--ink-soft); font-size: 12px; margin: 10px 0 7px; }
+#city-results { max-height: min(32vh, 256px); }
+#city-results button { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); }
+#city-results small { font-size: 12px; color: var(--ink-soft); text-align: right; }
+#city-input:focus-visible, #city-results button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

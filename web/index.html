@@ -95,12 +95,17 @@
       <button class="x" type="button" data-close="overlay-city" aria-label="关闭">×</button>
       <div class="eyebrow">WEATHER LOCATION</div>
       <h2 id="city-title">选择城市天气</h2>
-      <p class="sub">默认显示安徽·淮南（安理工北校区所在地），也可切换为你所在的城市。</p>
+      <p class="sub">支持简繁体、拼音和首字母，也可按地区选择市、县或区。</p>
       <div class="search-row">
-        <input id="city-input" type="text" maxlength="20" placeholder="输入中文或拼音，如：淮南、合肥、杭州" />
+        <input id="city-input" type="search" maxlength="64" aria-label="搜索天气地点" placeholder="淮南寿县、台北信义区、suzhou" />
         <button id="city-search" type="button">搜索</button>
       </div>
-      <div id="city-results" class="results"></div>
+      <div class="city-filters">
+        <select id="city-region" aria-label="省、自治区、直辖市或特别行政区"></select>
+        <select id="city-group" aria-label="城市或县市" disabled></select>
+      </div>
+      <p id="city-summary" role="status"></p>
+      <div id="city-results" class="results" aria-label="天气地点"></div>
       <div class="chips" id="city-chips"></div>
     </div>
   </div>
