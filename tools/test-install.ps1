@@ -39,10 +39,10 @@ function Assert-Install([string] $Expected) {
 
 # Seed the previous installer metadata, then upgrade without specifying a path.
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-& $iscc /Q /DAppVersion=1.2.0 /Fseed installer\aiqinghu.iss
+& $iscc /Q /DAppVersion=1.2.1 /Fseed installer\aiqinghu.iss
 if ($LASTEXITCODE -ne 0) { throw 'Seed installer compilation failed' }
 Invoke-Setup (Resolve-Path 'dist\seed.exe').Path ('/DIR="' + $target + '"')
-Assert-Install '1.2.0'
+Assert-Install '1.2.1'
 if (!(Test-Path $run)) { New-Item -Path $run | Out-Null }
 Set-ItemProperty $run AiqinghuDesktop3D '"C:\Old\Aiqinghu.exe" --aiqinghu-login'
 Invoke-Setup $setup ''

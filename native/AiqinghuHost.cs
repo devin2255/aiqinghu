@@ -630,7 +630,11 @@ namespace AiqinghuDesktop
             const MessageBoxOptions top = MessageBoxOptions.DefaultDesktopOnly;
             try
             {
-                var update = await ReleaseUpdate.CheckAsync();
+                Action<string> progress = message => {
+                    if (!item.IsDisposed) item.Text = message;
+                    AppBootstrap.LogStartup("update:route", message);
+                };
+                var update = await ReleaseUpdate.CheckAsync(progress);
                 if (_quitting || IsDisposed) return;
                 if (update == null)
                 {
@@ -643,7 +647,7 @@ namespace AiqinghuDesktop
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1, top);
                 if (answer != DialogResult.Yes) return;
                 item.Text = "正在下载并校验 v" + update.VersionNumber + "…";
-                string installer = await update.DownloadAsync();
+                string installer = await update.DownloadAsync(progress);
                 if (_quitting || IsDisposed) return;
                 var launched = Process.Start(new ProcessStartInfo(installer, "/NORESTART") {
                     UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(installer)

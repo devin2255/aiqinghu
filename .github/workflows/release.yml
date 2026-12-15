@@ -2,7 +2,7 @@ name: Windows 安装版
 on:
   push:
     branches: [main]
-    paths: [package.json, .github/workflows/release.yml, installer/**, tools/build-dotnet-webview2.ps1, tools/test-install.ps1, native/ReleaseUpdate.cs, native/MusicMonitor.cs, test/MusicMeterTest.cs]
+    paths: [package.json, .github/workflows/release.yml, installer/**, tools/build-dotnet-webview2.ps1, tools/test-install.ps1, native/ReleaseUpdate.cs, test/ReleaseUpdateTest.cs, tools/publish-update.mjs, native/MusicMonitor.cs, test/MusicMeterTest.cs]
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,6 +37,7 @@ jobs:
           BUILD_HOST: ${{ runner.environment }}
         run: .\tools\test-install.ps1
       - name: Publish only a new version
+        id: release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,3 +51,26 @@ jobs:
             "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"
           } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
           gh release create $tag @assets dist/SHA256SUMS.txt LICENSE web/vendor/LICENSE-three.txt native/packages/webview2/NOTICE.txt --target $env:GITHUB_SHA --title "爱情湖 $tag" --notes-file docs/release.md
+          if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }
+          "created=true" >> $env:GITHUB_OUTPUT
+
+      - name: Publish fallback update manifest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/publish-update.mjs
+      - name: Save installer for download verification
+        if: steps.release.outputs.created == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aiqinghu-Windows-x64
+          path: |
+            dist/Aiqinghu-Setup-x64.exe
+            dist/SHA256SUMS.txt
+          retention-days: 7
+          compression-level: 0
+      - name: Observe public update routes (no downloaded code is executed)
+        shell: powershell
+        continue-on-error: true
+        timeout-minutes: 2
+        run: .\dist\test-update.exe --live

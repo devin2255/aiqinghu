@@ -1,13 +1,13 @@
 {
   "name": "aiqinghu",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "爱情湖：安徽理工大学北校区四季 3D 物理养鱼桌面 (.NET + Edge WebView2 + Three.js WebGL2)",
   "main": "main.js",
   "author": "devin2255",
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/world3d-layout.test.mjs test/nature.test.mjs test/downloads.test.mjs test/performance.test.mjs test/dance.test.mjs test/weather.test.mjs",
+    "test": "node --test test/world3d-layout.test.mjs test/nature.test.mjs test/downloads.test.mjs test/performance.test.mjs test/dance.test.mjs test/weather.test.mjs test/publish-update.test.mjs",
     "dist": "powershell -ExecutionPolicy Bypass -File tools/build-dotnet-webview2.ps1"
   },
   "build": {
