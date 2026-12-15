@@ -1,0 +1,13 @@
+{
+  "tag_name": "v1.2.2",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "name": "Aiqinghu-Setup-x64.exe",
+      "size": 5214138,
+      "digest": "sha256:a6f1b4af3b2582a7b73cb4cc54d33209b80fce45acfd0d668878b1d18ce3e0af",
+      "browser_download_url": "https://github.com/devin2255/aiqinghu/releases/download/v1.2.2/Aiqinghu-Setup-x64.exe"
+    }
+  ]
+}
