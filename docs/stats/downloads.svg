@@ -5,14 +5,14 @@
 <g font-family="system-ui, sans-serif" fill="#e6f8ef">
 <text x="34" y="42" font-size="18" fill="#94dac9">累计下载 · Windows x64</text>
 <text x="34" y="91" font-size="38" font-weight="700">24</text>
-<text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">2026-12-19 UTC</text>
+<text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">2026-12-20 UTC</text>
 <text x="926" y="84" text-anchor="end" font-size="18">EXE  23　 ·　 历史 ZIP  1</text>
 <path d="M90 121H926" stroke="#315459" stroke-dasharray="4 5"/>
 <path d="M90 173H926" stroke="#315459" stroke-dasharray="4 5"/>
 <path d="M90 225H926" stroke="#315459" stroke-dasharray="4 5"/>
-<path d="M90 225L90.00,203.33 L257.20,151.33 L424.40,121.00 L591.60,121.00 L758.80,121.00 L926.00,121.00L926 225Z" fill="url(#area)"/>
-<polyline points="90.00,203.33 257.20,151.33 424.40,121.00 591.60,121.00 758.80,121.00 926.00,121.00" stroke="#77e5c7" stroke-linejoin="round" fill="none" stroke-width="3"/>
+<path d="M90 225L90.00,203.33 L229.33,151.33 L368.67,121.00 L508.00,121.00 L647.33,121.00 L786.67,121.00 L926.00,121.00L926 225Z" fill="url(#area)"/>
+<polyline points="90.00,203.33 229.33,151.33 368.67,121.00 508.00,121.00 647.33,121.00 786.67,121.00 926.00,121.00" stroke="#77e5c7" stroke-linejoin="round" fill="none" stroke-width="3"/>
 <circle cx="926" cy="121.00" r="5" fill="#ffdc91"/>
 <g font-size="15" fill="#b2d1cf"><text x="80" y="126" text-anchor="end">24</text><text x="80" y="230" text-anchor="end">0</text>
-<text x="90" y="254">2026-12-14</text><text x="926" y="254" text-anchor="end">2026-12-19</text></g>
+<text x="90" y="254">2026-12-14</text><text x="926" y="254" text-anchor="end">2026-12-20</text></g>
 </g></svg>
