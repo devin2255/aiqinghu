@@ -5,14 +5,14 @@
 <g font-family="system-ui, sans-serif" fill="#e6f8ef">
 <text x="34" y="42" font-size="18" fill="#94dac9">累计下载 · Windows x64</text>
 <text x="34" y="91" font-size="38" font-weight="700">25</text>
-<text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">2026-12-30 UTC</text>
+<text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">2026-12-31 UTC</text>
 <text x="926" y="84" text-anchor="end" font-size="18">EXE  24　 ·　 历史 ZIP  1</text>
 <path d="M90 121H926" stroke="#315459" stroke-dasharray="4 5"/>
 <path d="M90 173H926" stroke="#315459" stroke-dasharray="4 5"/>
 <path d="M90 225H926" stroke="#315459" stroke-dasharray="4 5"/>
-<path d="M90 225L90.00,204.20 L142.25,154.28 L194.50,125.16 L246.75,125.16 L299.00,125.16 L351.25,125.16 L403.50,125.16 L455.75,125.16 L508.00,125.16 L560.25,125.16 L612.50,125.16 L664.75,125.16 L717.00,125.16 L769.25,125.16 L873.75,121.00 L926.00,121.00L926 225Z" fill="url(#area)"/>
-<polyline points="90.00,204.20 142.25,154.28 194.50,125.16 246.75,125.16 299.00,125.16 351.25,125.16 403.50,125.16 455.75,125.16 508.00,125.16 560.25,125.16 612.50,125.16 664.75,125.16 717.00,125.16 769.25,125.16 873.75,121.00 926.00,121.00" stroke="#77e5c7" stroke-linejoin="round" fill="none" stroke-width="3"/>
+<path d="M90 225L90.00,204.20 L139.18,154.28 L188.35,125.16 L237.53,125.16 L286.71,125.16 L335.88,125.16 L385.06,125.16 L434.24,125.16 L483.41,125.16 L532.59,125.16 L581.76,125.16 L630.94,125.16 L680.12,125.16 L729.29,125.16 L827.65,121.00 L876.82,121.00 L926.00,121.00L926 225Z" fill="url(#area)"/>
+<polyline points="90.00,204.20 139.18,154.28 188.35,125.16 237.53,125.16 286.71,125.16 335.88,125.16 385.06,125.16 434.24,125.16 483.41,125.16 532.59,125.16 581.76,125.16 630.94,125.16 680.12,125.16 729.29,125.16 827.65,121.00 876.82,121.00 926.00,121.00" stroke="#77e5c7" stroke-linejoin="round" fill="none" stroke-width="3"/>
 <circle cx="926" cy="121.00" r="5" fill="#ffdc91"/>
 <g font-size="15" fill="#b2d1cf"><text x="80" y="126" text-anchor="end">25</text><text x="80" y="230" text-anchor="end">0</text>
-<text x="90" y="254">2026-12-14</text><text x="926" y="254" text-anchor="end">2026-12-30</text></g>
+<text x="90" y="254">2026-12-14</text><text x="926" y="254" text-anchor="end">2026-12-31</text></g>
 </g></svg>
