@@ -4,15 +4,15 @@
 <rect width="960" height="276" rx="18" fill="#0d3036"/>
 <g font-family="system-ui, sans-serif" fill="#e6f8ef">
 <text x="34" y="42" font-size="18" fill="#94dac9">累计下载 · Windows x64</text>
-<text x="34" y="91" font-size="38" font-weight="700">25</text>
-<text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">2026-12-31 UTC</text>
-<text x="926" y="84" text-anchor="end" font-size="18">EXE  24　 ·　 历史 ZIP  1</text>
+<text x="34" y="91" font-size="38" font-weight="700">26</text>
+<text x="926" y="42" text-anchor="end" fill="#a4c8ca" font-size="16">2027-01-01 UTC</text>
+<text x="926" y="84" text-anchor="end" font-size="18">EXE  25　 ·　 历史 ZIP  1</text>
 <path d="M90 121H926" stroke="#315459" stroke-dasharray="4 5"/>
 <path d="M90 173H926" stroke="#315459" stroke-dasharray="4 5"/>
 <path d="M90 225H926" stroke="#315459" stroke-dasharray="4 5"/>
-<path d="M90 225L90.00,204.20 L139.18,154.28 L188.35,125.16 L237.53,125.16 L286.71,125.16 L335.88,125.16 L385.06,125.16 L434.24,125.16 L483.41,125.16 L532.59,125.16 L581.76,125.16 L630.94,125.16 L680.12,125.16 L729.29,125.16 L827.65,121.00 L876.82,121.00 L926.00,121.00L926 225Z" fill="url(#area)"/>
-<polyline points="90.00,204.20 139.18,154.28 188.35,125.16 237.53,125.16 286.71,125.16 335.88,125.16 385.06,125.16 434.24,125.16 483.41,125.16 532.59,125.16 581.76,125.16 630.94,125.16 680.12,125.16 729.29,125.16 827.65,121.00 876.82,121.00 926.00,121.00" stroke="#77e5c7" stroke-linejoin="round" fill="none" stroke-width="3"/>
+<path d="M90 225L90.00,205.00 L136.44,157.00 L182.89,129.00 L229.33,129.00 L275.78,129.00 L322.22,129.00 L368.67,129.00 L415.11,129.00 L461.56,129.00 L508.00,129.00 L554.44,129.00 L600.89,129.00 L647.33,129.00 L693.78,129.00 L786.67,125.00 L833.11,125.00 L879.56,125.00 L926.00,121.00L926 225Z" fill="url(#area)"/>
+<polyline points="90.00,205.00 136.44,157.00 182.89,129.00 229.33,129.00 275.78,129.00 322.22,129.00 368.67,129.00 415.11,129.00 461.56,129.00 508.00,129.00 554.44,129.00 600.89,129.00 647.33,129.00 693.78,129.00 786.67,125.00 833.11,125.00 879.56,125.00 926.00,121.00" stroke="#77e5c7" stroke-linejoin="round" fill="none" stroke-width="3"/>
 <circle cx="926" cy="121.00" r="5" fill="#ffdc91"/>
-<g font-size="15" fill="#b2d1cf"><text x="80" y="126" text-anchor="end">25</text><text x="80" y="230" text-anchor="end">0</text>
-<text x="90" y="254">2026-12-14</text><text x="926" y="254" text-anchor="end">2026-12-31</text></g>
+<g font-size="15" fill="#b2d1cf"><text x="80" y="126" text-anchor="end">26</text><text x="80" y="230" text-anchor="end">0</text>
+<text x="90" y="254">2026-12-14</text><text x="926" y="254" text-anchor="end">2027-01-01</text></g>
 </g></svg>
